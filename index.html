@@ -39,7 +39,7 @@ details{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:
  <div class="logo"><span class="logo-mark">N</span> Nginx Academy</div>
  <div class="nav-label">LEARNING PATH</div>
  <nav class="nav" id="nav">
-  <a class="active" href="#overview">⌂ Overview</a><a href="#basics">◈ Nginx basics</a><a href="#request-flow">⇄ Request flow</a><a href="#reverse-proxy">⇢ Reverse proxy</a><a href="#load-balancing">⚖ Load balancing</a><a href="#https">♧ HTTPS / TLS</a><a href="#pki">◇ PKI</a><a href="#windows">▣ Windows setup</a><a href="#configuration">⌘ Configuration</a><a href="#logging">▤ Logs & testing</a><a href="#quiz">✓ Knowledge check</a>
+  <a class="active" href="#overview">⌂ Overview</a><a href="#basics">◈ Nginx basics</a><a href="#request-flow">⇄ Request flow</a><a href="#reverse-proxy">⇢ Reverse proxy</a><a href="#one-entrypoint">◆ One entry point</a><a href="#load-balancing">⚖ Load balancing</a><a href="#l4-l7">⇌ L4 &amp; L7</a><a href="#caching">◉ Caching</a><a href="#compression">↧ Compression</a><a href="#segmentation">≋ Segmentation</a><a href="#https">♧ HTTPS / TLS</a><a href="#pki">◇ PKI</a><a href="#kubernetes-ingress">☁ Kubernetes / AWS</a><a href="#intelligent-routing">⌁ Intelligent routing</a><a href="#windows">▣ Windows setup</a><a href="#configuration">⌘ Configuration</a><a href="#logging">▤ Logs & testing</a><a href="#quiz">✓ Knowledge check</a>
  </nav>
  <div class="side-tip"><b>How to use this guide</b><br>Read the concept, inspect its diagram, try the configuration, then answer the knowledge check.</div>
 </aside>
@@ -51,9 +51,13 @@ details{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:
   <p>A visual, practical guide to Nginx as a web server and reverse proxy. Understand how a browser reaches your application, how Nginx routes requests to Node.js services, and how HTTPS, certificates and logs fit together.</p>
   <button class="btn" onclick="document.querySelector('#basics').scrollIntoView({behavior:'smooth'})">Start learning →</button>
  </section>
- <div class="stats"><div class="stat"><b>01</b><span>Web server fundamentals</span></div><div class="stat"><b>02</b><span>Reverse proxy & upstreams</span></div><div class="stat"><b>03</b><span>Load balancing & logs</span></div><div class="stat"><b>04</b><span>HTTPS, TLS & PKI</span></div></div>
+ <div class="stats"><div class="stat"><b>01</b><span>Web server fundamentals</span></div><div class="stat"><b>02</b><span>Reverse proxy &amp; upstreams</span></div><div class="stat"><b>03</b><span>Load balancing &amp; logs</span></div><div class="stat"><b>04</b><span>HTTPS, TLS &amp; PKI</span></div></div>
+ <div class="panel"><h3>Start here: the Nginx request journey</h3><p class="muted">Nginx receives a connection, builds a request, matches protocol and virtual-server rules, executes location directives, optionally obtains a cached or compressed response, and sends the result to the client. The master process manages configuration and worker processes; worker processes perform connection and request work.</p></div>
 
- <section id="basics"><div class="section-head"><div><h2>Explore the concepts</h2><p>These diagrams are part of the explanation—not just decorative thumbnails.</p></div></div>
+ <section id="basics"><div class="section-head"><div><h2>What Nginx does</h2><p>A step-wise foundation before using individual directives.</p></div></div>
+ <div class="two-col"><div class="panel"><h3>Overview</h3><p class="muted">Nginx is an event-driven, asynchronous web server and reverse proxy. It can serve static files, terminate TLS, proxy application traffic, balance requests, cache responses, compress output, redirect traffic and act as a single public entry point.</p><ol class="muted"><li>The client opens a TCP connection to Nginx.</li><li>Nginx evaluates the protocol, host and request URI.</li><li>A matching virtual server and location select routing behavior.</li><li>Nginx serves content directly or proxies to an upstream.</li><li>The upstream response returns through Nginx to the client.</li></ol></div>
+ <div class="panel"><h3>Core capabilities</h3><ul class="muted"><li><b>Web server:</b> static files and MIME handling.</li><li><b>Reverse proxy:</b> protected application backends.</li><li><b>Load balancer:</b> traffic across multiple upstreams.</li><li><b>TLS termination:</b> HTTPS handling at the edge.</li><li><b>Cache and compression:</b> fewer backend calls and smaller responses.</li><li><b>Observability and control:</b> access logs, redirects, limits and routing.</li></ul></div></div>
+ <div class="section-head" style="margin-top:40px"><div><h2>Explore the concepts</h2><p>These diagrams are part of the explanation—not just decorative thumbnails.</p></div></div>
  <div class="grid searchable">
   <article class="topic"><img src="images/reverse_proxy.png" alt="Reverse proxy architecture"><div class="topic-content"><span class="tag">Request routing</span><h3>Reverse proxy</h3><p>Nginx accepts client traffic and forwards requests to application servers.</p><button class="link-btn" onclick="go('reverse-proxy')">Study this concept →</button></div></article>
   <article class="topic"><img src="images/load_balance_algo.png" alt="Load balancing algorithms"><div class="topic-content"><span class="tag">Scalability</span><h3>Load balancing</h3><p>Distribute traffic across multiple upstream servers.</p><button class="link-btn" onclick="go('load-balancing')">Study this concept →</button></div></article>
@@ -80,12 +84,13 @@ details{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:
 
  <section id="load-balancing"><div class="section-head"><div><h2>3. Upstreams and load balancing</h2><p>An upstream group defines the backend servers Nginx can use.</p></div></div>
  <figure class="figure"><img src="images/load_balance_algo.png" alt="Load balancing algorithm illustration"><figcaption>Load balancing algorithms — compare how requests can be distributed across backend instances.</figcaption></figure>
- <div class="two-col"><div class="panel"><h3>Your upstream group</h3><pre><code>upstream nodejs_cluster {
+ <div class="two-col"><div class="panel"><h3>Your active upstream group</h3><pre><code>upstream nodejs_cluster {
+    ip_hash;
     server 127.0.0.1:3001;
     server 127.0.0.1:3002;
     server 127.0.0.1:3003;
-}</code></pre><p class="muted">With no balancing directive, Nginx uses round robin by default. Requests are distributed across the listed servers in turn, subject to server availability and configuration.</p></div>
- <div class="panel"><h3>Common methods</h3><details open><summary>Round robin (default)</summary><p>Distributes requests across upstream servers in turn. Suitable when servers have similar capacity and request cost.</p></details><details><summary>Least connections</summary><p>Chooses the server with the fewest active connections. Useful when requests have different durations.</p></details><details><summary>IP hash</summary><p>Maps a client IP to an upstream server to provide a form of session affinity. It is not a replacement for shared session storage.</p></details></div></div>
+}</code></pre><p class="muted"><code>ip_hash</code> creates client-IP affinity. It does not provide round robin or cache-consistent hashing. The same client IP is generally sent to the same upstream when the upstream set remains stable.</p></div>
+ <div class="panel"><h3>Choose the method</h3><details open><summary>Round robin</summary><p>Use no balancing directive for default cycle-based distribution when backend capacity and request cost are similar.</p></details><details><summary>Least connections</summary><p>Add <code>least_conn;</code> when requests have uneven durations or active connections.</p></details><details><summary>IP hash</summary><p>Add <code>ip_hash;</code> for a simple affinity mechanism. It is not a substitute for shared state or resilient distributed sessions.</p></details><details><summary>Standard hash</summary><p><code>hash $key;</code> maps a key to an upstream. Choose it for predictable affinity with a stable upstream set, but note remapping behavior when servers change.</p></details><details><summary>Consistent hash</summary><p><code>hash $key consistent;</code> limits remapping when the upstream set changes. Prefer it for cache keys or large, frequently changing upstream sets.</p></details></div></div>
  <div class="callout"><b>Important:</b> Basic Nginx open-source upstream configuration does not mean every upstream is actively health-checked with application-level probes. Plan failure detection, retry behavior and application health separately.</div>
  </section>
 
@@ -102,6 +107,84 @@ details{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:
     ├── nginx-selfsigned.crt
     └── nginx-selfsigned.key</code></pre><p class="muted">The paths above match the configuration supplied for this learning setup. Keep the private key protected with restrictive filesystem permissions.</p></div></div>
  </section>
+
+ <section id="one-entrypoint"><div class="section-head"><div><h2>One public entry point</h2><p>Nginx becomes a controlled edge for clients and backends.</p></div></div><div class="grid"><figure class="figure"><img src="images/one_entrypoint.png" alt="One entry point architecture"><figcaption>Without a shared entry point, clients may need to discover and trust many backend endpoints.</figcaption></figure><figure class="figure"><img src="images/one_entrypoint_benefits.png" alt="Benefits of an Nginx entry point"><figcaption>A central Nginx endpoint consolidates TLS, routing, logging, access control and backend isolation.</figcaption></figure></div><div class="two-col"><div class="panel"><h3>Responsibilities at the edge</h3><ul class="muted"><li>Terminate TLS and redirect HTTP to HTTPS.</li><li>Apply routing and load-balancing rules.</li><li>Validate request size and rate-limit abusive clients.</li><li>Centralize access logs and security headers.</li><li>Prevent direct public access to application containers.</li></ul></div><div class="panel"><h3>Resilience requirement</h3><p class="muted">A single entry point is a concentrated dependency. Protect it with health monitoring, redundant instances, orchestration, failover DNS or cloud load balancers. A local lab can use one process; production should avoid a single physical point of failure.</p></div></div></section>
+
+ <section id="l4-l7"><div class="section-head"><div><h2>L4 and L7 load balancing</h2><p>Choose the layer based on protocols and routing information.</p></div></div><div class="two-col"><div class="panel"><h3>Layer 7: HTTP-aware</h3><p class="muted">L7 operates in the application protocol. Nginx can inspect hosts, URIs, headers, cookies and methods.</p><pre><code>http {
+    upstream app_pool {
+        least_conn;
+        server app1:3000;
+        server app2:3000;
+    }
+    server {
+        listen 443 ssl;
+        location /api/ { proxy_pass http://app_pool; }
+    }
+}</code></pre><p class="muted">This project is L7: it terminates HTTPS and forwards HTTP requests to Docker host ports.</p></div><div class="panel"><h3>Layer 4: transport-aware</h3><p class="muted">L4 routes TCP or UDP connections without HTTP request semantics. It uses the separate <code>stream</code> context.</p><pre><code>stream {
+    upstream postgres_pool {
+        server db1:5432;
+        server db2:5432;
+    }
+    server {
+        listen 5432;
+        proxy_pass postgres_pool;
+    }
+}</code></pre><p class="muted">Use L4 for raw TCP/UDP services or TLS passthrough. HTTP directives such as <code>location</code> and <code>proxy_set_header</code> do not belong inside <code>stream</code>.</p></div></div></section>
+
+ <section id="caching"><div class="section-head"><div><h2>Nginx caching</h2><p>Serve reusable responses from a proxy cache instead of repeatedly contacting upstreams.</p></div></div><div class="grid"><figure class="figure"><img src="images/caching.png" alt="Nginx proxy caching overview"><figcaption>The cache sits between clients and application backends.</figcaption></figure><figure class="figure"><img src="images/caching2.png" alt="Cache hit shared by clients"><figcaption>One upstream response can be reused for multiple matching requests.</figcaption></figure><figure class="figure"><img src="images/caching3.png" alt="Frequently requested response caching"><figcaption>Frequently requested content can avoid repeated upstream work.</figcaption></figure></div><div class="panel"><h3>Example HTTP cache configuration</h3><pre><code>http {
+    proxy_cache_path cache levels=1:2 keys_zone=app_cache:10m
+                     max_size=1g inactive=60m use_temp_path=off;
+    server {
+        location /public/ {
+            proxy_cache app_cache;
+            proxy_cache_key "$scheme$request_method$host$request_uri";
+            proxy_cache_valid 200 10m;
+            proxy_cache_valid 404 1m;
+            proxy_pass http://nodejs_cluster;
+        }
+    }
+}</code></pre><p class="muted">Plan cache keys, TTL, bypass, stale behavior, invalidation and storage limits. Never cache authentication results or other private responses unless explicitly isolated and tested.</p></div></section>
+
+ <section id="compression"><div class="section-head"><div><h2>Compression</h2><p>Reduce response size, with CPU and latency tradeoffs.</p></div></div><figure class="figure"><img src="images/compression.png" alt="Nginx response compression"><figcaption>Nginx can compress eligible responses before sending them to a client.</figcaption></figure><div class="panel"><pre><code>http {
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json;
+}</code></pre><p class="muted">Verify client support through <code>Accept-Encoding</code>. Precompressed assets may improve large static-file delivery. Compression does not guarantee a smaller already-encrypted or streamed response.</p></div></section>
+
+ <section id="segmentation"><div class="section-head"><div><h2>Segmentation and streaming</h2><p>Large or live responses can be delivered incrementally.</p></div></div><figure class="figure"><img src="images/segmentation.png" alt="Segmented or streamed response delivery"><figcaption>Segmentation divides delivery into smaller parts or a live sequence.</figcaption></figure><div class="panel"><p class="muted">Chunked transfer coding and range requests allow a response to arrive in parts. Nginx can stream upstream data while the upstream continues producing it, subject to buffering, timeout and client behavior.</p><pre><code>location /stream/ {
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+    proxy_pass http://streaming_service;
+}</code></pre></div></section>
+
+ <section id="kubernetes-ingress"><div class="section-head"><div><h2>Nginx in Kubernetes and AWS</h2><p>Ingress translates cluster routing rules into external application traffic.</p></div></div><figure class="figure"><img src="images/nginx_in_cloud_like_aws_k8_cluster.png" alt="Nginx in an AWS Kubernetes cluster"><figcaption>A cloud load balancer, Kubernetes cluster and Nginx Ingress components form a multi-layer entry point.</figcaption></figure><figure class="figure"><img src="images/nginx_in_k8_ingress_controller.png" alt="Nginx Kubernetes Ingress Controller"><figcaption>The controller watches Ingress resources and configures routing to Kubernetes Services and Pods.</figcaption></figure><div class="two-col"><div class="panel"><h3>Typical AWS traffic path</h3><ol class="muted"><li>AWS load balancer receives public traffic.</li><li>Traffic reaches the Nginx Ingress Controller.</li><li>Ingress rules match host and URI.</li><li>A Kubernetes Service selects matching Pods.</li><li>The application pod processes and returns the request.</li></ol></div><div class="panel"><h3>Conceptual Ingress resource</h3><pre><code>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: academy
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: academy
+                port:
+                  number: 80</code></pre></div></div><div class="callout">AWS and Kubernetes distributions vary by service type, annotations, TLS, health checks and network policy. Validate the cloud-controller mode and IngressClass for the chosen platform.</div></section>
+
+ <section id="intelligent-routing"><div class="section-head"><div><h2>Intelligent routing in microservices</h2><p>Route each request according to request metadata or release policy.</p></div></div><figure class="figure"><img src="images/intelligent_routing_in_microservice_architecture.png" alt="Intelligent routing in a microservices architecture"><figcaption>Route product and payment traffic to responsible services through one coordinated edge.</figcaption></figure><div class="two-col"><div class="panel"><h3>Routing signals</h3><ul class="muted"><li>Host: <code>api.example.com</code> or <code>shop.example.com</code>.</li><li>URI prefix: <code>/cart/</code>, <code>/payment/</code> or <code>/api/v2/</code>.</li><li>Header or cookie: tenant, region or release channel.</li><li>Method: route reads and writes differently if needed.</li><li>Weight: send a percentage of traffic to a canary.</li></ul></div><div class="panel"><h3>Nginx routing pattern</h3><pre><code>upstream stable_api { server api-v1:8080; }
+upstream canary_api { server api-v2:8080; }
+map $http_x_release_channel $api_upstream {
+    default stable_api;
+    canary canary_api;
+}
+location /api/ {
+    proxy_pass http://$api_upstream;
+}</code></pre></div></div><p class="muted">Intelligent routing should use service discovery, health checks, timeouts, retries and observability. Weighted canaries, blue/green releases and header-based experiments are edge policies; authentication and authorization remain service responsibilities.</p></section>
 
  <section id="windows"><div class="section-head"><div><h2>6. Your Windows implementation</h2><p>Current environment and the configuration you supplied.</p></div></div>
  <div class="panel"><h3>Environment</h3><ul class="muted"><li>Operating system: Windows.</li><li>Nginx extracted under <code>%USERPROFILE%\nginx</code>.</li><li>Reported Nginx version: <code>nginx/1.31.11</code>.</li><li>OpenSSL installed under <code>C:\Program Files\OpenSSL-Win64</code>.</li><li>Self-signed certificate and key located under <code>%USERPROFILE%\nginx\certs\</code>.</li><li>Node.js upstream endpoints: <code>127.0.0.1:3001</code>, <code>:3002</code> and <code>:3003</code>.</li></ul></div>
@@ -138,14 +221,8 @@ cd $NginxHome
  <div class="tab-panel active" id="contexts"><h3>Configuration hierarchy</h3><pre><code>main context
 ├── worker_processes
 ├── events { worker_connections }
-└── http {
-    ├── include mime.types
-    ├── log_format / access_log
-    ├── upstream nodejs_cluster
-    └── server {
-        ├── listen / server_name
-        └── location { proxy_pass / proxy_set_header }
-    }</code></pre><p class="muted">The main context contains process-wide settings. <code>events</code> configures connection handling. <code>http</code> contains HTTP configuration, including upstream groups and virtual servers. A <code>server</code> block handles a listening address/port and hostname; <code>location</code> selects handling rules for request URIs.</p></div>
+├── http { server { location { } } upstream { } }
+└── stream { server { } upstream { } }  # Optional L4</code></pre><p class="muted"><b>Main</b> is the global context. <b>events</b> controls connection processing. <b>http</b> contains web and reverse-proxy configuration. <b>stream</b> provides TCP/UDP L4 proxying. A <b>server</b> defines a listener and virtual endpoint; <b>location</b> selects URI rules inside HTTP. <b>upstream</b> names backend server pools.</p><p class="muted"><b>Master process:</b> reads configuration and manages workers. <b>Worker processes:</b> accept connections and process requests. <code>worker_processes 1</code> uses one worker; <code>worker_connections 1024</code> sets each worker's connection limit. Reuse and platform limits also affect practical concurrency.</p></div>
  <div class="tab-panel" id="directives"><h3>Important directives in your file</h3><ul class="muted"><li><code>worker_processes 1</code> — one worker process; a simple local learning setting.</li><li><code>worker_connections 1024</code> — maximum simultaneous connections per worker, subject to other limits.</li><li><code>include mime.types</code> — loads file-extension-to-content-type mappings.</li><li><code>upstream</code> — names a group of backend servers.</li><li><code>listen 443 ssl</code> — listens for TLS connections on port 443.</li><li><code>server_name localhost</code> — matches the local hostname.</li><li><code>return 301</code> — sends a permanent redirect response.</li></ul></div>
  <div class="tab-panel" id="proxyheaders"><h3>Why set proxy headers?</h3><ul class="muted"><li><code>Host $host</code> forwards the host name requested by the client.</li><li><code>X-Real-IP $remote_addr</code> passes the client address as seen by Nginx.</li><li><code>X-Forwarded-For</code> can preserve a chain of client/proxy addresses.</li><li><code>X-Forwarded-Proto</code> can tell the backend whether the original request used HTTP or HTTPS.</li></ul><p class="callout">Only trust forwarded headers from known proxy infrastructure. A client can otherwise send spoofed values.</p></div>
  <div class="tab-panel" id="uri"><h3>How Nginx chooses a location</h3><p class="muted">Nginx evaluates the request URI against configured <code>location</code> blocks using its location-selection rules. Exact-match, prefix and regular-expression locations have different precedence. Your current configuration has one prefix location, <code>location /</code>, so it handles all request paths in that server.</p></div>
@@ -185,7 +262,8 @@ document.getElementById('search').addEventListener('input',e=>{const q=e.target.
 const questions=[
 {q:'What is the role of a reverse proxy?',a:['It replaces the application database','It receives client requests and forwards them to backend servers','It compiles frontend code'],c:1,why:'Correct. A reverse proxy is an intermediary between clients and backend servers.'},
 {q:'Which directive defines the backend destination for proxied requests?',a:['proxy_pass','server_name','worker_connections'],c:0,why:'Correct. proxy_pass specifies the upstream destination.'},
-{q:'What is the default upstream balancing method when no method is specified?',a:['IP hash','Least connections','Round robin'],c:2,why:'Correct. Nginx uses round robin by default.'},
+{q:'What balancing method is active in this lab?',a:['IP hash','Least connections','Round robin'],c:0,why:'Correct. The upstream block uses ip_hash for client-IP affinity.'},
+{q:'Which context is used for L4 TCP or UDP load balancing?',a:['http','stream','server_name'],c:1,why:'Correct. The stream context handles transport-level TCP/UDP proxying.'},
 {q:'Which file must be kept secret?',a:['The public certificate (.crt)','The private key (.key)','The public nginx.conf'],c:1,why:'Correct. Protect the private key and restrict access to it.'},
 {q:'What does curl.exe -k do in this local test?',a:['Disables certificate verification','Installs a trusted certificate','Starts Nginx'],c:0,why:'Correct. -k skips certificate verification; use only for local testing.'}
 ];let qi=0;

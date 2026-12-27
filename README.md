@@ -1,111 +1,128 @@
-# Nginx(Engine-X web server) as Reverse Proxy, LB, Gateway and TLS termination etc. handled. 
+# Nginx Reverse Proxy and Load-Balancer Lab
 
-A static, responsive learning app that explains Nginx concepts with diagrams, configuration examples and practical commands. It is designed around a local Windows Nginx setup with HTTPS and a Node.js upstream cluster.
+This project runs a static Nginx learning page through three Dockerized Node.js/Express instances. Windows-hosted Nginx terminates HTTPS and load-balances traffic across the instances.
 
-## 1. Features
-
-- Nginx fundamentals and request lifecycle
-- Reverse proxy architecture and `proxy_pass`
-- Upstream groups and load-balancing methods
-- HTTPS, TLS, certificates and PKI
-- Windows installation and PowerShell commands
-- Configuration contexts and important directives
-- Access-log tracing of selected upstream addresses
-- Searchable concept cards, responsive navigation and an interactive quiz
-- Uses the supplied explanatory diagrams in the `images/` folder
-
-## 2. Project structure
-
-Keep the app and image assets in this structure:
+## Project architecture
 
 ```text
-nginx/
-├── nginx.exe
-├── conf/
-│   └── nginx.conf
-├── certs/
-│   ├── nginx-selfsigned.crt
-│   └── nginx-selfsigned.key
-├── logs/
-├── html/
-│   └── index.html
-└── images/
-    ├── reverse_proxy.png
-    ├── load_balance_algo.png
-    ├── HTTPS_secure_conn.png
-    ├── SSL_TLS.png
-    └── PKI.png
+Browser
+  ├── HTTP :80 ──> Nginx ──> 301 redirect to HTTPS
+  └── HTTPS :443 ──> Nginx ──> upstream nodejs_cluster
+                                  ├── 127.0.0.1:3001 -> Docker App1
+                                  ├── 127.0.0.1:3002 -> Docker App2
+                                  └── 127.0.0.1:3003 -> Docker App3
 ```
 
-The `index.html` in this deliverable references image paths such as `images/reverse_proxy.png`. Put `index.html` and the `images` directory in the same application root, or adjust the relative image paths to match your chosen location.
+- HTTP port `80` redirects requests to HTTPS.
+- HTTPS port `443` proxies requests to `nodejs_cluster`.
+- The upstream servers are Docker host mappings; each container internally listens on port `3000`.
+- With no balancing directive, Nginx uses round robin.
+- The custom access log identifies the selected upstream and status.
 
-The image files themselves must be copied from your existing `images` folder. This package does not recreate or replace those diagrams.
+## Repository files
 
-## 3. Your Windows environment
-
-The following details reflect the setup provided for this project:
-
-| Item | Value |
+| File | Purpose |
 |---|---|
-| Nginx directory | `C:\Users\gaura\nginx` |
-| Nginx executable | `C:\Users\gaura\nginx\nginx.exe` |
-| Reported Nginx version | `nginx/1.31.11` |
-| OpenSSL installation | `C:\Program Files\OpenSSL-Win64` |
-| Certificate directory | `C:\Users\gaura\nginx\certs` |
-| Certificate | `nginx-selfsigned.crt` |
-| Private key | `nginx-selfsigned.key` |
-| Node.js upstreams | `127.0.0.1:3001`, `127.0.0.1:3002`, `127.0.0.1:3003` |
+| `Dockerfile` | Builds the Node.js 20 application image |
+| `docker-compose.yaml` | Starts `App1`, `App2`, and `App3` on host ports `3001`–`3003` |
+| `server.js` | Express server that serves `index.html` and `images/` |
+| `index.html` | Nginx Academy learning page |
+| `nginx.conf` | Windows Nginx reverse-proxy, TLS, redirect, and logging configuration |
+| `images/` | Diagrams used by `index.html` |
 
-Download Nginx for Windows from the official Nginx download page:
+## Windows Nginx location
 
-<https://nginx.org/en/download.html>
-
-Download the Windows ZIP package, extract it, and use the extracted directory. In this setup it is located at `C:\Users\gaura\nginx`.
-
-## 4. OpenSSL and self-signed certificate
-
-OpenSSL is installed at:
+Use a Windows user-profile-relative installation path:
 
 ```text
-C:\Program Files\OpenSSL-Win64
+%USERPROFILE%\nginx\nginx.exe
+%USERPROFILE%\nginx\conf\nginx.conf
+%USERPROFILE%\nginx\certs\nginx-selfsigned.crt
+%USERPROFILE%\nginx\certs\nginx-selfsigned.key
+%USERPROFILE%\nginx\logs\access.log
 ```
 
-In PowerShell, locate the OpenSSL configuration file and set `OPENSSL_CONF` for the current PowerShell session:
+`%USERPROFILE%` resolves to the current Windows user profile, such as `C:\Users\<username>`. This README intentionally does not include a machine-specific username. The repository configuration is expected to be used from the Nginx installation directory, whose local `nginx.exe` should be:
+
+```text
+C:\Users\<username>\nginx\nginx.exe
+```
+
+You can resolve the folder safely in PowerShell:
+
+```powershell
+$NginxHome = Join-Path $env:USERPROFILE "nginx"
+Set-Location $NginxHome
+.\nginx.exe -v
+```
+
+## Start the Docker backends
+
+From this repository:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Test each host mapping:
+
+```powershell
+curl.exe http://127.0.0.1:3001/
+curl.exe http://127.0.0.1:3002/
+curl.exe http://127.0.0.1:3003/
+```
+
+Stop the containers:
+
+```powershell
+docker compose down
+```
+
+## Configure HTTPS
+
+The active configuration uses relative certificate paths:
+
+```nginx
+ssl_certificate     certs/nginx-selfsigned.crt;
+ssl_certificate_key certs/nginx-selfsigned.key;
+```
+
+Place those files in:
+
+```text
+%USERPROFILE%\nginx\certs\nginx-selfsigned.crt
+%USERPROFILE%\nginx\certs\nginx-selfsigned.key
+```
+
+Create a local self-signed certificate and key with OpenSSL:
 
 ```powershell
 $env:OPENSSL_CONF = (Get-ChildItem "C:\Program Files\OpenSSL-Win64" -Include "openssl.cfg","openssl.cnf" -Recurse | Select-Object -First 1).FullName
 
-$env:OPENSSL_CONF
+$certDir = Join-Path $env:USERPROFILE "nginx\certs"
+New-Item -ItemType Directory -Force $certDir | Out-Null
+Set-Location $certDir
+
+& "C:\Program Files\OpenSSL-Win64\bin\openssl.exe" req -x509 -nodes -days 365 -newkey rsa:2048 `
+  -keyout nginx-selfsigned.key -out nginx-selfsigned.crt `
+  -subj "/CN=localhost" `
+  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
 ```
 
-Generate a self-signed certificate and private key:
+The private key is secret and must not be committed or published. This self-signed setup is for local learning only.
+
+## Install the configuration
+
+Copy the repository configuration to the Windows Nginx installation:
 
 ```powershell
-& "C:\Program Files\OpenSSL-Win64\bin\openssl.exe" req -x509 -nodes -days 365 -newkey rsa:2048 -keyout nginx-selfsigned.key -out nginx-selfsigned.crt
+$NginxHome = Join-Path $env:USERPROFILE "nginx"
+Copy-Item .\nginx.conf (Join-Path $NginxHome "conf\nginx.conf")
+Set-Location $NginxHome
 ```
 
-Run the command from the directory in which you want the generated files to be created. Move the resulting files into:
-
-```text
-C:\Users\gaura\nginx\certs\
-```
-
-Expected files:
-
-- `nginx-selfsigned.crt` — self-signed X.509 certificate. It contains the public key and certificate identity information.
-- `nginx-selfsigned.key` — private key. Keep it confidential and restrict filesystem access.
-
-### Important certificate note
-
-The command above creates a self-signed RSA certificate. For browser hostname verification, the certificate should include a Subject Alternative Name (SAN) matching the hostname used, for example `DNS:localhost`. Older certificates that only set the Common Name may not satisfy modern browser hostname checks.
-
-Because the certificate is self-signed, browsers and clients will not automatically trust it. For local development, you can explicitly trust the certificate in your local environment, or use `curl.exe -k` strictly for a local diagnostic request. Do not use `-k` as a production security setting.
-
-A self-signed certificate is suitable for local learning and controlled testing, not as-is for a public production service.
-
-## 5. Nginx configuration used by this project
-
-The supplied configuration is:
+The active configuration is:
 
 ```nginx
 worker_processes 1;
@@ -133,8 +150,8 @@ http {
         listen 443 ssl;
         server_name localhost;
 
-        ssl_certificate     C:/Users/gaura/nginx/certs/nginx-selfsigned.crt;
-        ssl_certificate_key C:/Users/gaura/nginx/certs/nginx-selfsigned.key;
+        ssl_certificate     ../certs/nginx-selfsigned.crt;
+        ssl_certificate_key ../certs/nginx-selfsigned.key;
 
         location / {
             proxy_pass http://nodejs_cluster;
@@ -154,239 +171,87 @@ http {
 }
 ```
 
-Save the configuration in:
+## Start and manage Nginx
 
-```text
-C:\Users\gaura\nginx\conf\nginx.conf
-```
-
-### What the configuration does
-
-1. `worker_processes 1` configures one Nginx worker process.
-2. `worker_connections 1024` sets the maximum number of simultaneous connections per worker, subject to other operating-system and Nginx limits.
-3. `include mime.types` loads MIME type mappings.
-4. `log_format upstream_trace` creates a log format that includes the upstream address and upstream response status.
-5. `access_log logs/access.log upstream_trace` writes access entries using that format.
-6. `upstream nodejs_cluster` defines three Node.js backend servers.
-7. `listen 443 ssl` accepts HTTPS connections on port 443.
-8. `ssl_certificate` and `ssl_certificate_key` point to the certificate and private key.
-9. `proxy_pass http://nodejs_cluster` forwards requests to the upstream group.
-10. The port 80 server returns an HTTP 301 redirect to HTTPS.
-
-### Important behavior of this exact configuration
-
-- `location /` proxies every path to the Node.js cluster. It does not serve the static learning page itself.
-- With no balancing directive in the upstream block, Nginx uses round robin by default.
-- The HTTP redirect uses `https://$host$request_uri`, preserving the request URI.
-- The HTTPS server listens on 443; the redirect server listens on 80.
-- The config currently forwards `Host` and `X-Real-IP`. It does not currently set `X-Forwarded-For` or `X-Forwarded-Proto`.
-- The access log records `$upstream_addr` and `$upstream_status`, helping identify which backend was selected.
-
-If the learning page is to be served by Nginx itself, configure a dedicated static document root/location (or a separate server block) rather than proxying every path to Node.js. For example, a static `location /` can use `root` and `index`, while API paths such as `/api/` can use `proxy_pass`. Do not add that behavior unless it matches the intended application routing.
-
-## 6. Start and manage Nginx on Windows
-
-Open PowerShell:
+Run these commands from `%USERPROFILE%\nginx`:
 
 ```powershell
-cd C:\Users\gaura\nginx
-```
+Set-Location (Join-Path $env:USERPROFILE "nginx")
 
-Check the version:
-
-```powershell
 .\nginx.exe -v
-```
-
-Test configuration syntax and referenced files:
-
-```powershell
 .\nginx.exe -t
-```
-
-Start Nginx:
-
-```powershell
 .\nginx.exe
-```
-
-Reload after editing configuration:
-
-```powershell
 .\nginx.exe -s reload
-```
-
-Gracefully stop Nginx:
-
-```powershell
 .\nginx.exe -s quit
-```
-
-Stop Nginx immediately:
-
-```powershell
 .\nginx.exe -s stop
 ```
 
-Run `nginx -t` before every reload. If Nginx is already running, reload it rather than starting another instance.
+Run `nginx.exe -t` before every reload. Reload an existing Nginx process rather than starting another instance.
 
-## 7. Run the Node.js backend instances
+## Test the request path
 
-The Nginx upstream configuration expects three HTTP services to be listening locally:
-
-```text
-127.0.0.1:3001
-127.0.0.1:3002
-127.0.0.1:3003
-```
-
-Start one Node.js process on each port. Each process should return a response that identifies its instance so you can see load balancing in action.
-
-For example, a minimal Express instance can use an environment variable for its port and instance name:
-
-```javascript
-const express = require("express");
-
-const app = express();
-const port = Number(process.env.PORT || 3001);
-const instance = process.env.INSTANCE_NAME || `node-${port}`;
-
-app.get("/", (req, res) => {
-  res.json({
-    message: "Request handled by Node.js",
-    instance,
-    port
-  });
-});
-
-app.get("/health", (req, res) => {
-  res.json({ status: "UP", instance, port });
-});
-
-app.listen(port, "127.0.0.1", () => {
-  console.log(`${instance} listening on 127.0.0.1:${port}`);
-});
-```
-
-Install Express in the backend project:
-
-```powershell
-npm init -y
-npm install express
-```
-
-Start three instances in separate PowerShell terminals, from the backend project directory:
-
-```powershell
-$env:PORT=3001; $env:INSTANCE_NAME="node-3001"; node server.js
-```
-
-```powershell
-$env:PORT=3002; $env:INSTANCE_NAME="node-3002"; node server.js
-```
-
-```powershell
-$env:PORT=3003; $env:INSTANCE_NAME="node-3003"; node server.js
-```
-
-These are example backend commands; they are not part of the Nginx installation itself.
-
-## 8. Test the complete request path
-
-First verify that each backend responds directly:
-
-```powershell
-curl.exe http://127.0.0.1:3001/health
-curl.exe http://127.0.0.1:3002/health
-curl.exe http://127.0.0.1:3003/health
-```
-
-Test HTTP redirection:
+Test the redirect:
 
 ```powershell
 curl.exe -I http://localhost/
 ```
 
-The expected response is a redirect status such as `301`, with a `Location` header pointing to `https://localhost/`.
+Expected: `301` with `Location: https://localhost/`.
 
-Test HTTPS locally:
+Test HTTPS locally. `-k` disables certificate verification only for this local diagnostic request:
 
 ```powershell
 curl.exe -k https://localhost/
 ```
 
-Repeat the HTTPS request several times:
+Exercise repeated requests:
 
 ```powershell
 1..9 | ForEach-Object { curl.exe -sk https://localhost/ }
 ```
 
-With all three upstreams available and no other upstream parameters, requests should ordinarily be distributed round robin. Do not treat a small sample as a guarantee of perfectly equal traffic under real workloads.
-
-Inspect the Nginx access log:
+Inspect upstream tracing:
 
 ```powershell
+Set-Location (Join-Path $env:USERPROFILE "nginx")
 Get-Content .\logs\access.log -Tail 30
 ```
 
-A log entry contains the request status and upstream details, for example:
+A request may appear as:
 
 ```text
-127.0.0.1 [27/Dec/2026:12:00:00 +0530] "GET / HTTP/1.1" status=200 -> upstream=127.0.0.1:3001 upstream_status=200
+127.0.0.1 [27/Dec/2026:12:00:00 +0530] "GET / HTTP/1.1" status=200 -> upstream=127.0.0.1:3002 upstream_status=200
 ```
 
-The exact timestamps, addresses and statuses will depend on your test.
+## Troubleshooting
 
-## 9. Troubleshooting
-
-| Symptom | What to check |
+| Symptom | Check |
 |---|---|
-| `nginx.exe -t` fails | Read the reported file and line number; verify directive syntax and paths. |
-| Certificate file not found | Confirm the `.crt` path and filename exactly. |
-| Private key file not found | Confirm the `.key` path and filename exactly. |
-| Address/port already in use | Check whether another Nginx process or service is listening on port 80 or 443. |
-| Browser shows certificate warning | Expected for an untrusted self-signed certificate; also verify SAN hostname matching and validity. |
-| `502 Bad Gateway` | Check that all intended Node.js processes are running on ports 3001–3003 and that Nginx can connect to them. |
-| Redirect does not work | Check that the port 80 server block is loaded and that port 80 is available. |
-| Access log is missing | Check `logs/access.log`, the Nginx working directory and whether the request reached the configured server. |
-| Changes do not appear | Run `nginx -t`, then `nginx -s reload`; check that you edited the active configuration file. |
+| `nginx.exe -t` fails | Confirm `conf/nginx.conf`, `certs/nginx-selfsigned.crt`, and `certs/nginx-selfsigned.key` in the Nginx installation directory. |
+| Port 80 or 443 unavailable | Find listeners with `Get-NetTCPConnection -State Listen -LocalPort 80,443`. |
+| `502 Bad Gateway` | Run `docker compose ps` and verify host ports `3001`–`3003`. |
+| Certificate warning | For local development, verify the SAN and explicitly trust the certificate locally. |
+| Reload does not take effect | Run `nginx.exe -t`, then `nginx.exe -s reload`, and confirm the active configuration file was edited. |
 
-Useful checks:
+Useful log command:
 
 ```powershell
-# Check listeners on ports 80 and 443
-Get-NetTCPConnection -State Listen -LocalPort 80,443
-
-# Check Node.js listeners
-Get-NetTCPConnection -State Listen -LocalPort 3001,3002,3003
-
-# Inspect Nginx error log
+Set-Location (Join-Path $env:USERPROFILE "nginx")
 Get-Content .\logs\error.log -Tail 50
 ```
 
-## 10. Security and production considerations
+## Security notes
 
-This project is a local learning environment. Before using a similar design in production:
+- Never commit or publish `nginx-selfsigned.key`.
+- Use a certificate issued for the real hostname by a trusted certificate authority in production.
+- Restrict access to private keys and logs.
+- Keep backend ports private unless host access is required.
+- Review forwarded headers, TLS policy, security headers, limits, health checks, retries, and firewall rules before production use.
 
-- Replace the self-signed certificate with a certificate issued by a trusted CA and automate renewal.
-- Protect the private key and restrict access to it.
-- Use currently supported TLS versions and an appropriately reviewed TLS configuration.
-- Configure trusted proxy behavior carefully in the backend; do not blindly trust client-supplied forwarding headers.
-- Add appropriate security headers, request-size limits and rate limits based on the application.
-- Keep backend ports private and expose only the intended Nginx entry points.
-- Plan upstream health monitoring, failure handling, timeouts and retry behavior.
-- Protect logs and avoid recording secrets, credentials or sensitive request data.
-- Review firewall rules and avoid exposing a development service unintentionally.
+## Official references
 
-## 11. Official references
-
-- Nginx download page: <https://nginx.org/en/download.html>
-- Nginx documentation: <https://nginx.org/en/docs/>
-- Nginx beginner's guide: <https://nginx.org/en/docs/beginners_guide.html>
-- Nginx HTTP load balancing: <https://nginx.org/en/docs/http/load_balancing.html>
-- Nginx reverse proxy module: <https://nginx.org/en/docs/http/ngx_http_proxy_module.html>
-- Nginx SSL module: <https://nginx.org/en/docs/http/ngx_http_ssl_module.html>
-
----
-
-**Note:** This guide documents the configuration and environment details supplied for this project. Validate the actual configuration and test each backend on your machine before relying on the described behavior.
+- Nginx download: <https://nginx.org/en/download.html>
+- Nginx documentation: <https://nginx.org/en/docs/> 
+- Load balancing: <https://nginx.org/en/docs/http/load_balancing.html>
+- Reverse proxy module: <https://nginx.org/en/docs/http/ngx_http_proxy_module.html>
+- SSL/TLS module: <https://nginx.org/en/docs/http/ngx_http_ssl_module.html>

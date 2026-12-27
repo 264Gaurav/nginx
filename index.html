@@ -104,31 +104,32 @@ details{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:
  </section>
 
  <section id="windows"><div class="section-head"><div><h2>6. Your Windows implementation</h2><p>Current environment and the configuration you supplied.</p></div></div>
- <div class="panel"><h3>Environment</h3><ul class="muted"><li>Operating system: Windows.</li><li>Nginx extracted under <code>C:\Users\gaura\nginx</code>.</li><li>Reported Nginx version: <code>nginx/1.31.11</code>.</li><li>OpenSSL installed under <code>C:\Program Files\OpenSSL-Win64</code>.</li><li>Self-signed certificate and key located under <code>C:\Users\gaura\nginx\certs\</code>.</li><li>Node.js upstream endpoints: <code>127.0.0.1:3001</code>, <code>:3002</code> and <code>:3003</code>.</li></ul></div>
+ <div class="panel"><h3>Environment</h3><ul class="muted"><li>Operating system: Windows.</li><li>Nginx extracted under <code>%USERPROFILE%\nginx</code>.</li><li>Reported Nginx version: <code>nginx/1.31.11</code>.</li><li>OpenSSL installed under <code>C:\Program Files\OpenSSL-Win64</code>.</li><li>Self-signed certificate and key located under <code>%USERPROFILE%\nginx\certs\</code>.</li><li>Node.js upstream endpoints: <code>127.0.0.1:3001</code>, <code>:3002</code> and <code>:3003</code>.</li></ul></div>
  <div class="panel" style="margin-top:13px"><h3>OpenSSL environment and certificate generation</h3><pre><code>$env:OPENSSL_CONF = (Get-ChildItem "C:\Program Files\OpenSSL-Win64" -Include "openssl.cfg","openssl.cnf" -Recurse | Select-Object -First 1).FullName
 
 $env:OPENSSL_CONF
 
 & "C:\Program Files\OpenSSL-Win64\bin\openssl.exe" req -x509 -nodes -days 365 -newkey rsa:2048 -keyout nginx-selfsigned.key -out nginx-selfsigned.crt</code></pre><p class="muted">The OpenSSL command creates a 2048-bit RSA private key and a self-signed X.509 certificate valid for 365 days. Run it from the directory where you want the output files, then place them in your Nginx <code>certs</code> directory. For browser hostname validation, ensure the certificate has an appropriate Subject Alternative Name (SAN), such as <code>DNS:localhost</code>; a self-signed certificate may still trigger a trust warning.</p></div>
- <div class="panel" style="margin-top:13px"><h3>Start and validate Nginx from PowerShell</h3><pre><code>cd C:\Users\gaura\nginx
+ <div class="panel" style="margin-top:13px"><h3>Start and validate Nginx from PowerShell</h3><pre><code>$NginxHome = Join-Path $env:USERPROFILE "nginx"
+cd $NginxHome
 
 # Check version
-.\\nginx.exe -v
+.\nginx.exe -v
 
 # Validate configuration syntax
-.\\nginx.exe -t
+.\nginx.exe -t
 
 # Start Nginx
-.\\nginx.exe
+.\nginx.exe
 
 # Reload after configuration changes
-.\\nginx.exe -s reload
+.\nginx.exe -s reload
 
 # Stop Nginx gracefully
-.\\nginx.exe -s quit
+.\nginx.exe -s quit
 
 # Stop Nginx immediately
-.\\nginx.exe -s stop</code></pre><p class="muted">Run commands from the directory containing <code>nginx.exe</code>. If Nginx is already running, avoid starting another instance; use reload after a successful configuration test.</p></div>
+.\nginx.exe -s stop</code></pre><p class="muted">Run commands from the directory containing <code>nginx.exe</code>. If Nginx is already running, avoid starting another instance; use reload after a successful configuration test.</p></div>
  </section>
 
  <section id="configuration"><div class="section-head"><div><h2>7. Read your nginx.conf</h2><p>Understand each context and directive in the configuration used by this project.</p></div></div>
@@ -157,8 +158,9 @@ $env:OPENSSL_CONF
                           'upstream_status=$upstream_status';
 
 access_log logs/access.log upstream_trace;</code></pre><ul class="muted"><li><code>$remote_addr</code> — client address as seen by Nginx.</li><li><code>$time_local</code> — local timestamp.</li><li><code>$request</code> — request line.</li><li><code>$status</code> — response status sent by Nginx.</li><li><code>$upstream_addr</code> — upstream address selected for the request.</li><li><code>$upstream_status</code> — status returned by the upstream server.</li></ul><div class="callout">For a request served by one Node.js instance, the log can show an upstream such as <code>127.0.0.1:3002</code>. If an upstream was not contacted, upstream fields may be empty or show different values depending on the request and failure path.</div></div>
- <div class="panel" style="margin-top:13px"><h3>Validate and test</h3><pre><code># From C:\Users\gaura\nginx
-.\\nginx.exe -t
+ <div class="panel" style="margin-top:13px"><h3>Validate and test</h3><pre><code># From the Windows Nginx installation directory
+cd (Join-Path $env:USERPROFILE "nginx")
+.\nginx.exe -t
 
 # Send an HTTP request (expect redirect to HTTPS)
 curl.exe -I http://localhost/
@@ -167,7 +169,7 @@ curl.exe -I http://localhost/
 curl.exe -k -I https://localhost/
 
 # Inspect access log
-Get-Content .\\logs\\access.log -Tail 20</code></pre><p class="muted">The <code>-k</code> flag is only for local testing of a self-signed certificate. It disables certificate verification for that curl request; do not use it as a production client setting.</p></div>
+Get-Content .\logs\access.log -Tail 20</code></pre><p class="muted">The <code>-k</code> flag is only for local testing of a self-signed certificate. It disables certificate verification for that curl request; do not use it as a production client setting.</p></div>
  </section>
 
  <section id="quiz"><div class="section-head"><div><h2>9. Knowledge check</h2><p>Check whether the key ideas are clear.</p></div></div><div class="panel" id="quizbox"></div></section>

@@ -14,6 +14,7 @@ Open the hosted app or `index.html` locally, then use these direct topic links:
 | Overview and request flow | [Overview](https://264gaurav.github.io/nginx/#overview) · [Request flow](https://264gaurav.github.io/nginx/#request-flow) |
 | Basics and nginx.conf contexts | [Basics](https://264gaurav.github.io/nginx/#basics) · [Configuration](https://264gaurav.github.io/nginx/#configuration) |
 | Reverse proxy and one entry point | [Reverse proxy](https://264gaurav.github.io/nginx/#reverse-proxy) · [One entry point](https://264gaurav.github.io/nginx/#one-entrypoint) |
+| Intelligent routing and API gateway | [Routing, gateway concepts, and live API console](https://264gaurav.github.io/nginx/#intelligent-routing) |
 | Load balancing and hashing | [Load balancing](https://264gaurav.github.io/nginx/#load-balancing) |
 | L4/L7, caching and transfer optimization | [L4 & L7](https://264gaurav.github.io/nginx/#l4-l7) · [Caching](https://264gaurav.github.io/nginx/#caching) · [Compression](https://264gaurav.github.io/nginx/#compression) · [Segmentation](https://264gaurav.github.io/nginx/#segmentation) |
 | HTTPS and certificates | [HTTPS/TLS](https://264gaurav.github.io/nginx/#https) · [PKI](https://264gaurav.github.io/nginx/#pki) |
@@ -25,17 +26,22 @@ Open the hosted app or `index.html` locally, then use these direct topic links:
 ```text
 Browser
   ├── HTTP :80 ──> Nginx ──> 301 redirect to HTTPS
-  └── HTTPS :443 ──> Nginx ──> upstream nodejs_cluster
-                                  ├── 127.0.0.1:3001 -> Docker App1
-                                  ├── 127.0.0.1:3002 -> Docker App2
-                                  └── 127.0.0.1:3003 -> Docker App3
+  └── HTTPS :443 ──> Nginx
+                    ├── /healthz ─────────────> direct JSON response
+                    ├── /api/v1/* ───────────> api_v1_backend (round robin)
+                    │                            ├── 127.0.0.1:3001 -> App1
+                    │                            ├── 127.0.0.1:3002 -> App2
+                    │                            └── 127.0.0.1:3003 -> App3
+                    └── / and /health ───────> nodejs_cluster (ip_hash)
+                                                 └── same three Docker instances
 ```
 
 - HTTP port `80` redirects requests to HTTPS.
-- HTTPS port `443` proxies requests to `nodejs_cluster`.
-- The upstream servers are Docker host mappings; each container internally listens on port `3000`.
-- The active upstream uses `ip_hash`, so requests from the same client IP are affinity-routed to the same backend.
-- The custom access log identifies the selected upstream and status.
+- HTTPS port `443` serves `/healthz` directly and proxies application/API traffic to the Docker host mappings.
+- `/api/v1/*` uses the dedicated `api_v1_backend` pool with round-robin distribution.
+- `/` and `/health` use `nodejs_cluster` with `ip_hash`, giving the same client IP affinity to the same backend while the upstream set is stable.
+- Each container internally listens on port `3000`; Docker publishes them as host ports `3001`, `3002`, and `3003`.
+- The API and general locations apply separate rate-limit zones, forward client/proxy headers, and set proxy timeouts.
 
 ## Repository files
 
@@ -43,8 +49,8 @@ Browser
 |---|---|
 | `Dockerfile` | Builds the Node.js 20 application image |
 | `docker-compose.yaml` | Starts `App1`, `App2`, and `App3` on host ports `3001`–`3003` |
-| `server.js` | Express server that serves `index.html` and `images/` |
-| `index.html` | Nginx Academy learning page |
+| `server.js` | Express health, API, JSON echo, and static learning-page server |
+| `index.html` | Nginx Academy page, including routing concepts and an in-page API gateway console |
 | `nginx.conf` | Windows Nginx reverse-proxy, TLS, redirect, and logging configuration |
 | `images/` | Diagrams used by `index.html` |
 
@@ -145,24 +151,32 @@ The active configuration is:
 ```nginx
 worker_processes 1;
 
-events {
-    worker_connections 1024;
-}
-
 http {
     include mime.types;
 
-    log_format upstream_trace '$remote_addr [$time_local] "$request" '
-                              'status=$status -> upstream=$upstream_addr '
-                              'upstream_status=$upstream_status';
+    log_format upstream_trace '$remote_addr [$time_local] id=$request_id "$request" '
+                              'status=$status bytes=$body_bytes_sent '
+                              'rt=${request_time}s urt=${upstream_response_time}s -> '
+                              'upstream=$upstream_addr upstream_status=$upstream_status '
+                              'ua="$http_user_agent"';
 
     access_log logs/access.log upstream_trace;
 
+    limit_req_zone $binary_remote_addr zone=api_v1_limit:10m rate=30r/s;
+    limit_req_zone $binary_remote_addr zone=edge_limit:10m rate=60r/s;
+    limit_req_status 429;
+
     upstream nodejs_cluster {
         ip_hash;
-        server 127.0.0.1:3001;
-        server 127.0.0.1:3002;
-        server 127.0.0.1:3003;
+        server 127.0.0.1:3001 max_fails=3 fail_timeout=30s;
+        server 127.0.0.1:3002 max_fails=3 fail_timeout=30s;
+        server 127.0.0.1:3003 max_fails=3 fail_timeout=30s;
+    }
+
+    upstream api_v1_backend {
+        server 127.0.0.1:3001 max_fails=3 fail_timeout=30s;
+        server 127.0.0.1:3002 max_fails=3 fail_timeout=30s;
+        server 127.0.0.1:3003 max_fails=3 fail_timeout=30s;
     }
 
     server {
@@ -171,21 +185,36 @@ http {
 
         ssl_certificate     ../certs/nginx-selfsigned.crt;
         ssl_certificate_key ../certs/nginx-selfsigned.key;
+        ssl_protocols       TLSv1.2 TLSv1.3;
+
+        location = /healthz {
+            access_log off;
+            add_header Content-Type application/json always;
+            return 200 '{"status":"ok","gateway":"nginx"}';
+        }
+
+        location /api/v1/ {
+            limit_req zone=api_v1_limit burst=60 nodelay;
+            proxy_pass http://api_v1_backend;
+            proxy_set_header X-Request-ID $request_id;
+            proxy_set_header X-API-Gateway "nginx-edge";
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
 
         location / {
+            limit_req zone=edge_limit burst=120 nodelay;
             proxy_pass http://nodejs_cluster;
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Request-ID $request_id;
         }
     }
 
     server {
         listen 80;
         server_name localhost;
-
-        location / {
-            return 301 https://$host$request_uri;
-        }
+        return 301 https://$host$request_uri;
     }
 }
 ```
@@ -209,7 +238,7 @@ Run `nginx.exe -t` before every reload. Reload an existing Nginx process rather 
 
 ## Logs and Req/Res Tracks
 
-- **Request & response tracing:** `nginx.conf` uses the `upstream_trace` format to log client IP, request ID (`X-Request-ID`), status, payload size, total and upstream response times, target worker (`127.0.0.1:3001`–`3003`), and User-Agent without recording secrets or raw query strings.
+- **Request and upstream tracing:** `nginx.conf` uses the `upstream_trace` format to log the client IP, Nginx request ID, HTTP status, response-byte count, total and upstream response times, selected upstream (`127.0.0.1:3001`–`3003`), upstream status, and User-Agent.
 - **Log retention (3-day external cleanup):** Nginx does not expire logs on its own. See [docs/cleanup-nginx-logs.ps1.txt](docs/cleanup-nginx-logs.ps1.txt) for the copy-pasteable Windows PowerShell setup (`cleanup-nginx-logs.ps1`, kept locally next to `nginx.exe`) and Task Scheduler steps.
 
 ## Test the request path
@@ -279,3 +308,50 @@ Get-Content .\logs\error.log -Tail 50
 - Load balancing: <https://nginx.org/en/docs/http/load_balancing.html>
 - Reverse proxy module: <https://nginx.org/en/docs/http/ngx_http_proxy_module.html>
 - SSL/TLS module: <https://nginx.org/en/docs/http/ngx_http_ssl_module.html>
+
+## API gateway demo
+
+Open `https://localhost/#intelligent-routing` after starting Docker and Nginx. The section titled **Intelligent Routing & API Gateway** contains a live browser console for `/healthz`, repeated `/api/v1/status` requests, and `/api/v1/echo`. The console shows status, elapsed time, request ID, and JSON response data in the page. If the browser warns about the self-signed certificate, approve it only for this local learning endpoint.
+
+Nginx exposes these gateway endpoints on HTTPS:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET https://localhost/healthz` | Gateway liveness; handled directly by Nginx and not proxied |
+| `GET https://localhost/api/v1/status` | Demonstrates API routing and round-robin upstream selection |
+| `POST https://localhost/api/v1/echo` | Demonstrates JSON proxying and request/response correlation |
+| `GET https://localhost/health` | Proxied health check from a selected Docker backend |
+| `GET https://localhost/` | Nginx html app served by the selected Docker backend |
+
+The `/api/v1/` location in `nginx.conf` adds a dedicated rate limit, forwards correlation and client headers, applies proxy timeouts, and sends requests to `api_v1_backend`. That upstream pool uses round robin, so repeated `/api/v1/status` calls should rotate among `App1`, `App2`, and `App3`.
+
+```powershell
+# Gateway itself
+curl.exe -k https://localhost/healthz
+
+# Repeated API calls to observe load balancing
+1..6 | ForEach-Object {
+  curl.exe -ks https://localhost/api/v1/status
+}
+
+# Echo a JSON body through the gateway
+'{"message":"hello","version":1}' |
+  curl.exe -ks -H "Content-Type: application/json" --data-binary '@-' https://localhost/api/v1/echo
+
+# Unknown API paths return JSON 404
+curl.exe -k https://localhost/api/v1/missing
+
+# Direct Docker backend health checks
+curl.exe http://127.0.0.1:3001/health
+curl.exe http://127.0.0.1:3002/health
+curl.exe http://127.0.0.1:3003/health
+```
+
+Proxied API responses include `X-Request-ID`, and their JSON body reports the selected `app`, container port, gateway marker, and request ID. Compare these values with `Get-Content` output from `logs/access.log` and the Docker container logs.
+
+```powershell
+Get-Content (Join-Path $env:USERPROFILE "nginx\logs\access.log") -Tail 30
+docker compose logs --tail=30
+```
+
+The general `/` route still uses `ip_hash` for client-IP affinity. The `/api/v1/` route deliberately uses round robin so API gateway load balancing can be demonstrated clearly.

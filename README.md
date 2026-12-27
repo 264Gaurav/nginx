@@ -5,6 +5,21 @@ This project runs a static Nginx learning page through three Dockerized Node.js/
 ## Live Demo
 Visit the live overview page (`index.html` hosted via GitHub Pages): [NGINX Demo Overview](https://264gaurav.github.io/nginx/)
 
+## Learn from the app
+
+Open the hosted app or `index.html` locally, then use these direct topic links:
+
+| Topic | App section |
+|---|---|
+| Overview and request flow | [Overview](https://264gaurav.github.io/nginx/#overview) · [Request flow](https://264gaurav.github.io/nginx/#request-flow) |
+| Basics and nginx.conf contexts | [Basics](https://264gaurav.github.io/nginx/#basics) · [Configuration](https://264gaurav.github.io/nginx/#configuration) |
+| Reverse proxy and one entry point | [Reverse proxy](https://264gaurav.github.io/nginx/#reverse-proxy) · [One entry point](https://264gaurav.github.io/nginx/#one-entrypoint) |
+| Load balancing and hashing | [Load balancing](https://264gaurav.github.io/nginx/#load-balancing) |
+| L4/L7, caching and transfer optimization | [L4 & L7](https://264gaurav.github.io/nginx/#l4-l7) · [Caching](https://264gaurav.github.io/nginx/#caching) · [Compression](https://264gaurav.github.io/nginx/#compression) · [Segmentation](https://264gaurav.github.io/nginx/#segmentation) |
+| HTTPS and certificates | [HTTPS/TLS](https://264gaurav.github.io/nginx/#https) · [PKI](https://264gaurav.github.io/nginx/#pki) |
+| Kubernetes, AWS and microservices | [Kubernetes/Ingress](https://264gaurav.github.io/nginx/#kubernetes-ingress) · [Intelligent routing](https://264gaurav.github.io/nginx/#intelligent-routing) |
+| Windows setup and verification | [Windows setup](https://264gaurav.github.io/nginx/#windows) · [Logging](https://264gaurav.github.io/nginx/#logging) |
+
 ## Project architecture
 
 ```text
@@ -19,7 +34,7 @@ Browser
 - HTTP port `80` redirects requests to HTTPS.
 - HTTPS port `443` proxies requests to `nodejs_cluster`.
 - The upstream servers are Docker host mappings; each container internally listens on port `3000`.
-- With no balancing directive, Nginx uses round robin.
+- The active upstream uses `ip_hash`, so requests from the same client IP are affinity-routed to the same backend.
 - The custom access log identifies the selected upstream and status.
 
 ## Repository files
@@ -84,11 +99,11 @@ docker compose down
 
 ## Configure HTTPS
 
-The active configuration uses relative certificate paths:
+The active configuration uses sibling certificate paths relative to `conf/nginx.conf`:
 
 ```nginx
-ssl_certificate     certs/nginx-selfsigned.crt;
-ssl_certificate_key certs/nginx-selfsigned.key;
+ssl_certificate     ../certs/nginx-selfsigned.crt;
+ssl_certificate_key ../certs/nginx-selfsigned.key;
 ```
 
 Place those files in:
@@ -144,6 +159,7 @@ http {
     access_log logs/access.log upstream_trace;
 
     upstream nodejs_cluster {
+        ip_hash;
         server 127.0.0.1:3001;
         server 127.0.0.1:3002;
         server 127.0.0.1:3003;
@@ -191,6 +207,11 @@ Set-Location (Join-Path $env:USERPROFILE "nginx")
 
 Run `nginx.exe -t` before every reload. Reload an existing Nginx process rather than starting another instance.
 
+## Logs and Req/Res Tracks
+
+- **Request & response tracing:** `nginx.conf` uses the `upstream_trace` format to log client IP, request ID (`X-Request-ID`), status, payload size, total and upstream response times, target worker (`127.0.0.1:3001`–`3003`), and User-Agent without recording secrets or raw query strings.
+- **Log retention (3-day external cleanup):** Nginx does not expire logs on its own. See [docs/cleanup-nginx-logs.ps1.txt](docs/cleanup-nginx-logs.ps1.txt) for the copy-pasteable Windows PowerShell setup (`cleanup-nginx-logs.ps1`, kept locally next to `nginx.exe`) and Task Scheduler steps.
+
 ## Test the request path
 
 Test the redirect:
@@ -230,7 +251,7 @@ A request may appear as:
 
 | Symptom | Check |
 |---|---|
-| `nginx.exe -t` fails | Confirm `conf/nginx.conf`, `certs/nginx-selfsigned.crt`, and `certs/nginx-selfsigned.key` in the Nginx installation directory. |
+| `nginx.exe -t` fails | Confirm `conf/nginx.conf`, `../certs/nginx-selfsigned.crt`, and `../certs/nginx-selfsigned.key` under the Nginx installation. |
 | Port 80 or 443 unavailable | Find listeners with `Get-NetTCPConnection -State Listen -LocalPort 80,443`. |
 | `502 Bad Gateway` | Run `docker compose ps` and verify host ports `3001`–`3003`. |
 | Certificate warning | For local development, verify the SAN and explicitly trust the certificate locally. |

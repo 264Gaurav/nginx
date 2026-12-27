@@ -1,0 +1,57 @@
+Nginx Log Rotation & 3-Day Retention (Windows)
+================================================
+
+Why this is not committed under nginx/:
+Runtime scripts and logs stay local to the Nginx installation directory
+(for example, C:\path\to\nginx\cleanup-nginx-logs.ps1 next to nginx.exe).
+
+Quick setup (PowerShell):
+1. Set $NginxDir to your Nginx folder (default below: C:\path\to\nginx).
+2. Create cleanup-nginx-logs.ps1:
+
+@'
+$NginxDir = "C:\path\to\nginx"
+$LogsDir  = Join-Path $NginxDir "logs"
+$Archive  = Join-Path $LogsDir "archive"
+$Cutoff   = (Get-Date).AddDays(-3)
+$Stamp    = Get-Date -Format "yyyyMMdd-HHmmss"
+$LogFiles = @("access.log", "error.log")
+
+New-Item -ItemType Directory -Force -Path $Archive | Out-Null
+
+$rotated = $false
+foreach ($name in $LogFiles) {
+    $file = Join-Path $LogsDir $name
+    if ((Test-Path $file) -and ((Get-Item $file).Length -gt 0)) {
+        Move-Item -Path $file -Destination (Join-Path $Archive "$name.$Stamp") -Force
+        $rotated = $true
+    }
+}
+
+if ($rotated) {
+    Push-Location $NginxDir
+    try {
+        .\nginx.exe -t
+        if ($LASTEXITCODE -eq 0) {
+            .\nginx.exe -s reopen
+        }
+    } finally {
+        Pop-Location
+    }
+}
+
+foreach ($name in $LogFiles) {
+    Get-ChildItem -Path $Archive -Filter "$name.*" -File |
+        Where-Object { $_.LastWriteTime -lt $Cutoff } |
+        Remove-Item -Force
+}
+'@ | Set-Content -Path "$NginxDir\cleanup-nginx-logs.ps1" -Encoding UTF8
+
+3. Schedule daily execution in Task Scheduler:
+   Program:   powershell.exe
+   Arguments: -NoProfile -ExecutionPolicy Bypass -File "C:\path\to\nginx\cleanup-nginx-logs.ps1"
+
+Verification:
+- Run once manually; confirm logs\archive\ receives rotated files.
+- Send a request to https://localhost/; confirm logs\access.log reopens cleanly
+  and logs\error.log has no permission errors.

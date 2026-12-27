@@ -2,6 +2,9 @@
 
 This project runs a static Nginx learning page through three Dockerized Node.js/Express instances. Windows-hosted Nginx terminates HTTPS and load-balances traffic across the instances.
 
+## Live Demo
+Visit the live overview page (`index.html` hosted via GitHub Pages): [NGINX Demo Overview](https://264gaurav.github.io/nginx/)
+
 ## Project architecture
 
 ```text

@@ -3,265 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nginx Concepts — Learn by Exploring</title>
-<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="description" content="A practical, visual guide to Nginx on Windows: web server basics, reverse proxying, load balancing, HTTPS, TLS, PKI, Docker and troubleshooting.">
+<title>Nginx Academy | Practical Learning Guide</title>
 <style>
-:root{--bg:#f4f6fb;--panel:#fff;--ink:#172033;--muted:#68738a;--line:#e6eaf2;--brand:#5b5ce2;--brand2:#8585ff;--soft:#eeeeff;--green:#13866a;--shadow:0 12px 35px #25345b12}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-button,input{font:inherit}.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
-aside{background:#11182a;color:#dbe2f2;padding:25px 17px;position:sticky;top:0;height:100vh;overflow:auto}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:19px;padding:4px 9px 25px}.brand-mark{width:35px;height:35px;border-radius:11px;background:linear-gradient(135deg,#8b8cff,#5556d9);display:grid;place-items:center;color:white;font-weight:900}
-.nav-label{color:#77839e;font-size:10px;font-weight:800;letter-spacing:1.5px;padding:18px 11px 8px}
-nav a{display:flex;gap:12px;align-items:center;text-decoration:none;color:#aeb9ce;padding:10px 12px;border-radius:9px;margin:3px 0;font-size:13px}
-nav a:hover,nav a.active{background:#252e48;color:white}nav a.active{box-shadow:inset 3px 0 #8585ff}
-.side-note{margin:28px 7px 0;padding:14px;border:1px solid #303b56;border-radius:12px;color:#aeb9ce;font-size:12px}
-main{min-width:0;padding:30px clamp(18px,4vw,55px) 60px;max-width:1500px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.crumb{font-size:12px;color:var(--muted)}.top-right{display:flex;gap:10px;align-items:center}
-.search{width:min(280px,40vw);padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:white;outline:none}.search:focus{border-color:var(--brand)}
-.pill{border-radius:30px;padding:7px 11px;background:#e8f7f2;color:var(--green);font-size:11px;font-weight:700}
-.hero{position:relative;overflow:hidden;border-radius:22px;padding:clamp(25px,5vw,55px);color:white;background:radial-gradient(circle at 85% 20%,#8d8eff 0,transparent 27%),linear-gradient(120deg,#20294b,#4e50b8 72%,#7778f0);box-shadow:var(--shadow)}
-.hero:after{content:"N";position:absolute;right:6%;bottom:-90px;font-size:310px;font-weight:900;color:#ffffff0c;line-height:1}
-.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:10px;font-weight:800;color:#c9caff}.hero h1{font-size:clamp(32px,5vw,53px);line-height:1.08;max-width:680px;margin:12px 0}.hero p{max-width:650px;color:#e2e4ff;margin:14px 0 22px}.button{border:0;border-radius:9px;background:white;color:#33369c;padding:11px 16px;font-weight:750;cursor:pointer}.button.secondary{background:var(--soft);color:var(--brand)}.hero .button{position:relative;z-index:1}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0 32px}.stat,.panel,.topic-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 20px #25345b08}.stat{padding:16px}.stat b{display:block;font-size:22px}.stat span{color:var(--muted);font-size:12px}
-.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:34px 0 15px}.section-head h2{font-size:22px;margin:0}.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.topic-card{overflow:hidden;transition:.2s}.topic-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.topic-card img{width:100%;height:150px;object-fit:cover;background:#e9ebf5;display:block}.topic-body{padding:16px}.tag{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--brand);font-weight:800}.topic-body h3{margin:5px 0;font-size:17px}.topic-body p{font-size:13px;color:var(--muted);margin:0 0 12px}.text-link{border:0;background:none;color:var(--brand);font-weight:750;padding:0;cursor:pointer}
-.layout-two{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}.panel{padding:20px}.panel h3{margin:0 0 8px}.muted{color:var(--muted)}.flow{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:18px 5px}.node{background:#f0f1ff;border:1px solid #dfe0ff;color:#3436a2;border-radius:10px;padding:12px 14px;text-align:center;font-size:12px;font-weight:750}.node small{display:block;color:#7477bc;font-weight:500}.arrow{color:#9299ad;font-size:20px}
-pre{background:#11182a;color:#dce5ff;border-radius:11px;padding:16px;overflow:auto;font-size:12px;line-height:1.65}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.callout{background:#f0f7ff;border-left:3px solid #5d83dc;padding:12px 14px;border-radius:7px;color:#42516d;font-size:13px;margin:13px 0}
-details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:9px 0;background:#fff}summary{font-weight:700;cursor:pointer}details p{color:var(--muted);font-size:13px;margin-bottom:0}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.tab{border:1px solid var(--line);background:white;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:12px}.tab.active{background:var(--soft);border-color:#dadaff;color:var(--brand);font-weight:750}
-.lesson{display:none}.lesson.active{display:block}
-.quiz-q{font-weight:750;margin:14px 0 8px}.answer{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);padding:10px 12px;border-radius:8px;margin:7px 0;cursor:pointer}.answer:hover{border-color:var(--brand)}.feedback{font-size:13px;margin-top:9px;font-weight:700}
-.footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:12px}
-.mobile-menu{display:none}
+:root{--bg:#f4f6fb;--surface:#fff;--ink:#182238;--muted:#66728a;--line:#e5e9f2;--brand:#5859d9;--brand-soft:#eeeeff;--nav:#111a2d;--green:#13866a;--shadow:0 12px 34px #202d5010}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}a{color:var(--brand)}button,input{font:inherit}
+.app{min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}
+.sidebar{height:100vh;position:sticky;top:0;overflow:auto;background:var(--nav);padding:23px 16px;color:#dce4f5}
+.logo{display:flex;align-items:center;gap:10px;padding:5px 8px 24px;font-size:18px;font-weight:800}.logo-mark{height:35px;width:35px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#a1a2ff,#5556d8);color:#fff}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#7f8ca7;font-weight:800;padding:16px 10px 7px}
+.nav a{display:block;text-decoration:none;color:#b5c0d4;padding:9px 11px;margin:3px 0;border-radius:8px;font-size:13px}.nav a:hover,.nav a.active{background:#27324d;color:white}.nav a.active{box-shadow:inset 3px 0 #9394ff}
+.side-tip{font-size:12px;color:#b5c0d4;border:1px solid #34415c;border-radius:11px;padding:13px;margin:25px 5px}
+main{min-width:0;max-width:1500px;width:100%;padding:26px clamp(18px,4vw,54px) 60px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}.crumb{font-size:11px;color:var(--muted);letter-spacing:.8px}.search{width:min(290px,40vw);border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:white;outline:none}.search:focus{border-color:var(--brand)}
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:clamp(27px,5vw,54px);color:white;background:radial-gradient(circle at 85% 15%,#9a9bff 0,transparent 25%),linear-gradient(120deg,#182542,#4d50b4 75%,#7778ed);box-shadow:var(--shadow)}
+.hero:after{content:"N";position:absolute;right:5%;bottom:-115px;font-size:330px;font-weight:900;line-height:1;color:#ffffff0c}.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:10px;font-weight:800;color:#d1d2ff;position:relative;z-index:1}.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.1;margin:12px 0;max-width:720px;position:relative;z-index:1}.hero p{max-width:680px;color:#e4e6ff;position:relative;z-index:1}.btn{border:0;border-radius:9px;background:var(--brand);color:white;padding:10px 15px;font-weight:750;cursor:pointer}.hero .btn{background:white;color:#34369e;position:relative;z-index:1}.btn:hover{filter:brightness(.96)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 32px}.stat,.panel,.topic{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 20px #26365b08}.stat{padding:14px}.stat b{display:block;font-size:21px}.stat span{font-size:12px;color:var(--muted)}
+section{margin-top:34px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:0 0 15px}.section-head h2{margin:0;font-size:23px}.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.topic{overflow:hidden;transition:.2s}.topic:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.topic img{width:100%;height:158px;display:block;object-fit:cover;background:#e9ebf5}.topic-content{padding:15px}.tag{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--brand);font-weight:800}.topic h3{margin:5px 0;font-size:17px}.topic p{font-size:13px;color:var(--muted);margin:0 0 10px}.link-btn{border:0;background:none;color:var(--brand);font-weight:750;padding:0;cursor:pointer}
+.panel{padding:19px}.panel h3{margin:0 0 9px}.muted{color:var(--muted)}.two-col{display:grid;grid-template-columns:1.15fr .85fr;gap:15px}
+.flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:17px 4px}.node{padding:11px 13px;border-radius:10px;background:#f0f1ff;border:1px solid #dfe0ff;color:#34369e;font-size:12px;text-align:center;font-weight:750}.node small{display:block;color:#7477b9;font-weight:500}.arrow{color:#8b94a9;font-size:20px}
+pre{background:#111a2d;color:#e0e8ff;border-radius:10px;padding:15px;overflow:auto;font-size:12px;line-height:1.65;white-space:pre}.callout{background:#f1f6ff;border-left:3px solid #6685d8;padding:11px 13px;border-radius:7px;color:#455471;font-size:13px;margin:13px 0}code{font-family:Consolas,Monaco,monospace;font-size:.95em}
+.figure{margin:15px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fafbff}.figure img{display:block;max-width:100%;max-height:350px;object-fit:contain;margin:auto;border-radius:7px}.figure figcaption{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+details{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:8px 0;background:white}summary{font-weight:750;cursor:pointer}details p{color:var(--muted);font-size:13px;margin-bottom:0}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}.tab{border:1px solid var(--line);background:white;padding:8px 11px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:12px}.tab.active{background:var(--brand-soft);border-color:#dadaff;color:var(--brand);font-weight:750}.tab-panel{display:none}.tab-panel.active{display:block}
+.quiz-q{font-weight:750;margin:12px 0}.answer{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);padding:10px 12px;border-radius:8px;margin:7px 0;cursor:pointer}.answer:hover{border-color:var(--brand)}.feedback{font-size:13px;font-weight:700;margin-top:8px}
+.footer{border-top:1px solid var(--line);margin-top:40px;padding-top:17px;color:var(--muted);font-size:12px}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.shell{display:block}aside{position:relative;height:auto;padding:12px 15px}.brand{padding:3px 5px 10px}.nav-label,.side-note{display:none}nav{display:flex;overflow:auto;gap:4px}nav a{white-space:nowrap;margin:0;padding:8px 10px}.top{align-items:flex-start;flex-direction:column}.top-right{width:100%}.search{width:100%}main{padding:18px}.grid,.layout-two{grid-template-columns:1fr}.stats{gap:8px}.hero{border-radius:15px}}
+@media(max-width:760px){.app{display:block}.sidebar{height:auto;position:relative;padding:12px}.logo{padding:2px 5px 10px}.nav-label,.side-tip{display:none}.nav{display:flex;overflow:auto;gap:4px}.nav a{white-space:nowrap;margin:0;padding:8px}.topbar{align-items:flex-start;flex-direction:column}.search{width:100%}main{padding:18px}.grid,.two-col{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="shell">
-<aside>
-  <div class="brand"><span class="brand-mark">N</span> Nginx Concepts</div>
-  <div class="nav-label">LEARN</div>
-  <nav id="nav">
-    <a class="active" href="#overview">⌂ Overview</a>
-    <a href="#fundamentals">◈ Nginx basics</a>
-    <a href="#proxy">⇄ Reverse proxy</a>
-    <a href="#load-balancing">⚖ Load balancing</a>
-    <a href="#security">♧ HTTPS & security</a>
-    <a href="#docker">▣ Docker setup</a>
-    <a href="#config">⌘ Configuration</a>
-    <a href="#quiz">✓ Knowledge check</a>
-  </nav>
-  <div class="side-note"><b>Learning path</b><br>Start with the request flow, then explore proxying, load balancing, TLS and deployment.</div>
+<div class="app">
+<aside class="sidebar">
+ <div class="logo"><span class="logo-mark">N</span> Nginx Academy</div>
+ <div class="nav-label">LEARNING PATH</div>
+ <nav class="nav" id="nav">
+  <a class="active" href="#overview">⌂ Overview</a><a href="#basics">◈ Nginx basics</a><a href="#request-flow">⇄ Request flow</a><a href="#reverse-proxy">⇢ Reverse proxy</a><a href="#load-balancing">⚖ Load balancing</a><a href="#https">♧ HTTPS / TLS</a><a href="#pki">◇ PKI</a><a href="#windows">▣ Windows setup</a><a href="#configuration">⌘ Configuration</a><a href="#logging">▤ Logs & testing</a><a href="#quiz">✓ Knowledge check</a>
+ </nav>
+ <div class="side-tip"><b>How to use this guide</b><br>Read the concept, inspect its diagram, try the configuration, then answer the knowledge check.</div>
 </aside>
-
 <main>
-  <div class="top"><div><div class="crumb">LEARNING CENTER / NGINX</div><strong>Understand the web traffic layer</strong></div><div class="top-right"><input class="search" id="search" placeholder="Search topics..." aria-label="Search topics"><span class="pill">Beginner friendly</span></div></div>
+ <header class="topbar"><div><div class="crumb">NGINX / LEARNING CENTER</div><b>Practical guide for Windows and web applications</b></div><input class="search" id="search" placeholder="Search topics and concepts…" aria-label="Search topics"></header>
 
-  <section class="hero" id="overview">
-    <div class="eyebrow">A practical learning guide</div>
-    <h1>Understand Nginx.<br>Follow every request.</h1>
-    <p>Learn how Nginx serves web pages, forwards API calls, distributes traffic and handles HTTPS. Explore diagrams, configuration examples and the concepts behind them.</p>
-    <button class="button" onclick="document.querySelector('#fundamentals').scrollIntoView({behavior:'smooth'})">Start learning →</button>
-  </section>
+ <section class="hero" id="overview" style="margin-top:0">
+  <div class="eyebrow">Learn by understanding the request</div><h1>Nginx, from first request to secure reverse proxy.</h1>
+  <p>A visual, practical guide to Nginx as a web server and reverse proxy. Understand how a browser reaches your application, how Nginx routes requests to Node.js services, and how HTTPS, certificates and logs fit together.</p>
+  <button class="btn" onclick="document.querySelector('#basics').scrollIntoView({behavior:'smooth'})">Start learning →</button>
+ </section>
+ <div class="stats"><div class="stat"><b>01</b><span>Web server fundamentals</span></div><div class="stat"><b>02</b><span>Reverse proxy & upstreams</span></div><div class="stat"><b>03</b><span>Load balancing & logs</span></div><div class="stat"><b>04</b><span>HTTPS, TLS & PKI</span></div></div>
 
-  <div class="stats">
-    <div class="stat"><b>01</b><span>Web server fundamentals</span></div>
-    <div class="stat"><b>02</b><span>Reverse proxy routing</span></div>
-    <div class="stat"><b>03</b><span>Traffic distribution</span></div>
-    <div class="stat"><b>04</b><span>TLS and deployment</span></div>
-  </div>
+ <section id="basics"><div class="section-head"><div><h2>Explore the concepts</h2><p>These diagrams are part of the explanation—not just decorative thumbnails.</p></div></div>
+ <div class="grid searchable">
+  <article class="topic"><img src="images/reverse_proxy.png" alt="Reverse proxy architecture"><div class="topic-content"><span class="tag">Request routing</span><h3>Reverse proxy</h3><p>Nginx accepts client traffic and forwards requests to application servers.</p><button class="link-btn" onclick="go('reverse-proxy')">Study this concept →</button></div></article>
+  <article class="topic"><img src="images/load_balance_algo.png" alt="Load balancing algorithms"><div class="topic-content"><span class="tag">Scalability</span><h3>Load balancing</h3><p>Distribute traffic across multiple upstream servers.</p><button class="link-btn" onclick="go('load-balancing')">Study this concept →</button></div></article>
+  <article class="topic"><img src="images/HTTPS_secure_conn.png" alt="HTTPS secure connection"><div class="topic-content"><span class="tag">Transport security</span><h3>HTTPS connection</h3><p>See where TLS protects browser-to-server communication.</p><button class="link-btn" onclick="go('https')">Study this concept →</button></div></article>
+  <article class="topic"><img src="images/SSL_TLS.png" alt="SSL and TLS illustration"><div class="topic-content"><span class="tag">Encryption</span><h3>SSL and TLS</h3><p>Understand certificates, encryption and the TLS handshake.</p><button class="link-btn" onclick="go('https')">Study this concept →</button></div></article>
+  <article class="topic"><img src="images/PKI.png" alt="Public key infrastructure illustration"><div class="topic-content"><span class="tag">Trust model</span><h3>PKI and certificates</h3><p>Learn how certificate authorities and public keys establish trust.</p><button class="link-btn" onclick="go('pki')">Study this concept →</button></div></article>
+  <article class="topic"><img src="images/reverse_proxy.png" alt="Nginx request routing illustration"><div class="topic-content"><span class="tag">Your practical setup</span><h3>Windows + Node.js</h3><p>Apply the concepts to your local Nginx and Node.js cluster.</p><button class="link-btn" onclick="go('windows')">View your setup →</button></div></article>
+ </div></section>
 
-  <section id="fundamentals">
-    <div class="section-head"><div><h2>Explore the core concepts</h2><p>Choose a topic to understand what Nginx does and when it is useful.</p></div></div>
-    <div class="grid searchable">
-      <article class="topic-card"><img src="images/reverse_proxy.png" alt="Reverse proxy concept"><div class="topic-body"><span class="tag">Traffic routing</span><h3>Reverse proxy</h3><p>Nginx receives client requests and forwards them to the appropriate application server.</p><button class="text-link" onclick="go('proxy')">Explore concept →</button></div></article>
-      <article class="topic-card"><img src="images/load_balance_algo.png" alt="Load balancing algorithms"><div class="topic-body"><span class="tag">Scalability</span><h3>Load balancing</h3><p>Distribute incoming requests across multiple backend servers to improve capacity and resilience.</p><button class="text-link" onclick="go('load-balancing')">Explore concept →</button></div></article>
-      <article class="topic-card"><img src="images/HTTPS_secure_conn.png" alt="Secure HTTPS connection"><div class="topic-body"><span class="tag">Transport security</span><h3>HTTPS connections</h3><p>Understand how TLS protects data exchanged between a browser and a server.</p><button class="text-link" onclick="go('security')">Explore concept →</button></div></article>
-      <article class="topic-card"><img src="images/SSL_TLS.png" alt="SSL and TLS concept"><div class="topic-body"><span class="tag">Cryptography</span><h3>SSL / TLS</h3><p>Learn certificates, encryption, authentication and the TLS handshake at a high level.</p><button class="text-link" onclick="go('security')">Explore concept →</button></div></article>
-      <article class="topic-card"><img src="images/PKI.png" alt="Public key infrastructure"><div class="topic-body"><span class="tag">Trust model</span><h3>PKI and certificates</h3><p>See how certificate authorities and public-key certificates help a client verify a server's identity.</p><button class="text-link" onclick="go('security')">Explore concept →</button></div></article>
-      <article class="topic-card"><img src="images/reverse_proxy.png" alt="Nginx request flow"><div class="topic-body"><span class="tag">Architecture</span><h3>Web app architecture</h3><p>Put a frontend, Nginx and backend API together in one understandable request flow.</p><button class="text-link" onclick="go('proxy')">Explore concept →</button></div></article>
-    </div>
-  </section>
+ <section id="request-flow"><div class="section-head"><div><h2>1. How a web request flows</h2><p>Start with the journey from the browser to your application and back.</p></div></div>
+ <div class="panel"><div class="flow"><div class="node">Browser<small>HTTPS request</small></div><span class="arrow">→</span><div class="node">Nginx<small>Listen / TLS / routing</small></div><span class="arrow">→</span><div class="node">Node.js app<small>Application logic</small></div></div><div class="flow"><div class="node">Browser<small>Receives response</small></div><span class="arrow">←</span><div class="node">Nginx<small>Returns upstream response</small></div><span class="arrow">←</span><div class="node">Node.js app<small>HTTP response</small></div></div>
+ <p class="muted">Nginx is the public entry point in this design. It accepts the connection, selects a matching server and location, forwards the request to an upstream, and relays the upstream response to the client.</p></div></section>
 
-  <section id="proxy">
-    <div class="section-head"><div><h2>1. What is a reverse proxy?</h2><p>Nginx sits between clients and one or more upstream applications.</p></div></div>
-    <div class="layout-two">
-      <div class="panel">
-        <h3>Follow a request</h3>
-        <div class="flow">
-          <div class="node">Browser<small>GET /api/users</small></div><span class="arrow">→</span>
-          <div class="node">Nginx<small>Port 80 / 443</small></div><span class="arrow">→</span>
-          <div class="node">Backend API<small>Port 3000</small></div>
-        </div>
-        <p class="muted">The browser talks to Nginx. Nginx decides where the request should go, forwards it to the backend, receives the response and returns it to the browser.</p>
-        <div class="callout"><b>Key distinction:</b> A reverse proxy represents servers to clients. A forward proxy represents clients when they access external servers.</div>
-      </div>
-      <div class="panel"><h3>Why use it?</h3><ul class="muted"><li>One public entry point for the application.</li><li>Route API requests to private backend services.</li><li>Terminate HTTPS at the proxy.</li><li>Apply request limits and common headers.</li><li>Distribute requests across upstream servers.</li></ul></div>
-    </div>
-    <div class="panel" style="margin-top:15px"><h3>Example: route API requests</h3><pre><code>server {
-    listen 80;
-    server_name example.com;
+ <section id="reverse-proxy"><div class="section-head"><div><h2>2. Reverse proxy</h2><p>A reverse proxy represents backend servers to clients.</p></div></div>
+ <div class="two-col"><div class="panel"><h3>Request path</h3><div class="flow"><div class="node">Client<small>localhost</small></div><span class="arrow">→</span><div class="node">Nginx<small>443 / HTTPS</small></div><span class="arrow">→</span><div class="node">Upstream<small>Node.js</small></div></div><p class="muted">The client does not need to know which Node.js process handles the request. It connects to Nginx; Nginx chooses the upstream destination.</p></div>
+ <div class="panel"><h3>Why use one?</h3><ul class="muted"><li>Expose one controlled entry point.</li><li>Keep backend services off public-facing ports.</li><li>Centralize TLS termination.</li><li>Route traffic and apply common headers.</li><li>Distribute traffic between application instances.</li></ul></div></div>
+ <figure class="figure"><img src="images/reverse_proxy.png" alt="Reverse proxy architecture diagram"><figcaption>Reverse proxy architecture — use this diagram to connect the client, proxy and upstream concepts.</figcaption></figure>
+ <div class="panel"><h3>Example proxy configuration</h3><pre><code>location / {
+    proxy_pass http://nodejs_cluster;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+}</code></pre><p class="muted"><code>proxy_pass</code> forwards the request to the named upstream group. The headers pass selected client/request information to the backend. For production deployments, consider also setting <code>X-Forwarded-For</code> and <code>X-Forwarded-Proto</code>, and configure the application to trust proxy headers only from trusted proxy hops.</p></div>
+ </section>
 
-    location / {
-        root /usr/share/nginx/html;
-        index index.html;
-    }
+ <section id="load-balancing"><div class="section-head"><div><h2>3. Upstreams and load balancing</h2><p>An upstream group defines the backend servers Nginx can use.</p></div></div>
+ <figure class="figure"><img src="images/load_balance_algo.png" alt="Load balancing algorithm illustration"><figcaption>Load balancing algorithms — compare how requests can be distributed across backend instances.</figcaption></figure>
+ <div class="two-col"><div class="panel"><h3>Your upstream group</h3><pre><code>upstream nodejs_cluster {
+    server 127.0.0.1:3001;
+    server 127.0.0.1:3002;
+    server 127.0.0.1:3003;
+}</code></pre><p class="muted">With no balancing directive, Nginx uses round robin by default. Requests are distributed across the listed servers in turn, subject to server availability and configuration.</p></div>
+ <div class="panel"><h3>Common methods</h3><details open><summary>Round robin (default)</summary><p>Distributes requests across upstream servers in turn. Suitable when servers have similar capacity and request cost.</p></details><details><summary>Least connections</summary><p>Chooses the server with the fewest active connections. Useful when requests have different durations.</p></details><details><summary>IP hash</summary><p>Maps a client IP to an upstream server to provide a form of session affinity. It is not a replacement for shared session storage.</p></details></div></div>
+ <div class="callout"><b>Important:</b> Basic Nginx open-source upstream configuration does not mean every upstream is actively health-checked with application-level probes. Plan failure detection, retry behavior and application health separately.</div>
+ </section>
 
-    location /api/ {
-        proxy_pass http://backend:3000/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}</code></pre><p class="muted">In this example, <code>/</code> serves static frontend files and <code>/api/</code> is forwarded to the backend. The trailing slash in <code>proxy_pass</code> affects URI replacement: here, the matching <code>/api/</code> prefix is replaced by <code>/</code>.</p></div>
-  </section>
+ <section id="https"><div class="section-head"><div><h2>4. HTTPS and TLS</h2><p>HTTPS is HTTP carried over a TLS-protected connection.</p></div></div>
+ <figure class="figure"><img src="images/HTTPS_secure_conn.png" alt="HTTPS secure connection diagram"><figcaption>HTTPS secure connection — the browser establishes TLS with the Nginx endpoint before exchanging HTTP application data.</figcaption></figure>
+ <figure class="figure"><img src="images/SSL_TLS.png" alt="SSL and TLS concept diagram"><figcaption>SSL/TLS illustration — SSL is obsolete; use modern supported TLS versions for secure deployments.</figcaption></figure>
+ <div class="two-col"><div class="panel"><h3>High-level TLS sequence</h3><ol class="muted"><li>Browser connects to the server's HTTPS endpoint.</li><li>Server presents its certificate.</li><li>Browser validates the certificate chain, hostname and validity period.</li><li>The TLS handshake establishes cryptographic keys and negotiated parameters.</li><li>HTTP data is exchanged through the encrypted connection.</li></ol></div><div class="panel"><h3>What TLS provides</h3><ul class="muted"><li>Confidentiality: protects data from being read in transit.</li><li>Integrity: detects unauthorized modification.</li><li>Server authentication: helps the browser verify the server identity.</li></ul><div class="callout">TLS protects the connection. It does not automatically secure the backend application, validate user permissions or encrypt data at rest.</div></div></div>
+ </section>
 
-  <section id="load-balancing">
-    <div class="section-head"><div><h2>2. Load balancing</h2><p>One Nginx instance can distribute traffic across multiple upstream servers.</p></div></div>
-    <div class="layout-two">
-      <div class="panel">
-        <h3>One entry point, multiple backends</h3>
-        <div class="flow"><div class="node">Clients<small>Many requests</small></div><span class="arrow">→</span><div class="node">Nginx<small>Balancer</small></div></div>
-        <div class="flow"><div class="node">App server 1</div><div class="node">App server 2</div><div class="node">App server 3</div></div>
-        <p class="muted">Nginx selects an upstream server according to the configured balancing method. The application can scale horizontally by adding backend instances.</p>
-      </div>
-      <div class="panel"><h3>Common methods</h3>
-        <details open><summary>Round robin</summary><p>Distributes requests across servers in turn. This is the default method when no other method is specified.</p></details>
-        <details><summary>Least connections</summary><p>Sends a request to the server with the fewest active connections.</p></details>
-        <details><summary>IP hash</summary><p>Uses the client's IP address to help route that client consistently to the same server.</p></details>
-      </div>
-    </div>
-    <div class="panel" style="margin-top:15px"><h3>Example upstream configuration</h3><pre><code>http {
-    upstream app_pool {
-        least_conn;
-        server app1:3000;
-        server app2:3000;
-        server app3:3000;
-    }
+ <section id="pki"><div class="section-head"><div><h2>5. PKI, certificates and private keys</h2><p>Understand how a certificate connects an identity to a public key.</p></div></div>
+ <figure class="figure"><img src="images/PKI.png" alt="Public key infrastructure diagram"><figcaption>PKI concept — certificate authorities, signed certificates and trust chains help clients authenticate servers.</figcaption></figure>
+ <div class="two-col"><div class="panel"><h3>Certificate vs private key</h3><ul class="muted"><li><b>Certificate (.crt):</b> contains the public key and identity information, signed by an issuer. It can be shared with clients.</li><li><b>Private key (.key):</b> secret key held by the server. Never publish it, commit it to source control or send it to users.</li><li><b>Self-signed certificate:</b> signed by its own key rather than a publicly trusted CA. Useful for local learning, but browsers normally show a trust warning unless you explicitly trust it.</li></ul></div><div class="panel"><h3>Your local certificate files</h3><pre><code>nginx/
+└── certs/
+    ├── nginx-selfsigned.crt
+    └── nginx-selfsigned.key</code></pre><p class="muted">The paths above match the configuration supplied for this learning setup. Keep the private key protected with restrictive filesystem permissions.</p></div></div>
+ </section>
 
-    server {
-        listen 80;
+ <section id="windows"><div class="section-head"><div><h2>6. Your Windows implementation</h2><p>Current environment and the configuration you supplied.</p></div></div>
+ <div class="panel"><h3>Environment</h3><ul class="muted"><li>Operating system: Windows.</li><li>Nginx extracted under <code>C:\Users\gaura\nginx</code>.</li><li>Reported Nginx version: <code>nginx/1.31.11</code>.</li><li>OpenSSL installed under <code>C:\Program Files\OpenSSL-Win64</code>.</li><li>Self-signed certificate and key located under <code>C:\Users\gaura\nginx\certs\</code>.</li><li>Node.js upstream endpoints: <code>127.0.0.1:3001</code>, <code>:3002</code> and <code>:3003</code>.</li></ul></div>
+ <div class="panel" style="margin-top:13px"><h3>OpenSSL environment and certificate generation</h3><pre><code>$env:OPENSSL_CONF = (Get-ChildItem "C:\Program Files\OpenSSL-Win64" -Include "openssl.cfg","openssl.cnf" -Recurse | Select-Object -First 1).FullName
 
-        location / {
-            proxy_pass http://app_pool;
-        }
-    }
-}</code></pre><div class="callout">Load balancing does not automatically make an application stateless or highly available. Shared state, health monitoring, deployment strategy and failure handling still matter.</div></div>
-  </section>
+$env:OPENSSL_CONF
 
-  <section id="security">
-    <div class="section-head"><div><h2>3. HTTPS, TLS and PKI</h2><p>Understand the trust and encryption concepts behind a secure connection.</p></div></div>
-    <div class="layout-two">
-      <div class="panel"><h3>HTTPS connection overview</h3><div class="flow"><div class="node">Browser<small>Client</small></div><span class="arrow">⇄</span><div class="node">TLS<small>Encrypted channel</small></div><span class="arrow">⇄</span><div class="node">Nginx<small>Server identity</small></div></div><ol class="muted"><li>Client connects to the server using HTTPS.</li><li>Server presents its certificate.</li><li>Client validates the certificate chain, hostname and validity.</li><li>TLS establishes shared traffic keys.</li><li>Application data is exchanged over the encrypted connection.</li></ol></div>
-      <div class="panel"><h3>What each term means</h3>
-        <details open><summary>TLS</summary><p>Transport Layer Security protects data in transit using encryption and integrity protection, and normally authenticates the server.</p></details>
-        <details><summary>Certificate</summary><p>A digitally signed document that binds an identity, such as a DNS hostname, to a public key.</p></details>
-        <details><summary>PKI</summary><p>Public Key Infrastructure is the ecosystem of certificate authorities, certificates, policies and trust mechanisms used to manage public-key identities.</p></details>
-        <details><summary>SSL vs TLS</summary><p>SSL is obsolete. Modern secure deployments should use supported TLS versions, not SSL.</p></details>
-      </div>
-    </div>
-    <div class="panel" style="margin-top:15px"><h3>Basic HTTPS server block</h3><pre><code>server {
-    listen 443 ssl;
-    server_name example.com;
+& "C:\Program Files\OpenSSL-Win64\bin\openssl.exe" req -x509 -nodes -days 365 -newkey rsa:2048 -keyout nginx-selfsigned.key -out nginx-selfsigned.crt</code></pre><p class="muted">The OpenSSL command creates a 2048-bit RSA private key and a self-signed X.509 certificate valid for 365 days. Run it from the directory where you want the output files, then place them in your Nginx <code>certs</code> directory. For browser hostname validation, ensure the certificate has an appropriate Subject Alternative Name (SAN), such as <code>DNS:localhost</code>; a self-signed certificate may still trigger a trust warning.</p></div>
+ <div class="panel" style="margin-top:13px"><h3>Start and validate Nginx from PowerShell</h3><pre><code>cd C:\Users\gaura\nginx
 
-    ssl_certificate     /etc/nginx/certs/fullchain.pem;
-    ssl_certificate_key /etc/nginx/certs/private.key;
+# Check version
+.\\nginx.exe -v
 
-    location / {
-        root /usr/share/nginx/html;
-        index index.html;
-    }
-}</code></pre><div class="callout">Protect the private key: restrict file permissions, do not commit it to source control or bake it into a public image, and plan certificate renewal.</div></div>
-  </section>
+# Validate configuration syntax
+.\\nginx.exe -t
 
-  <section id="docker">
-    <div class="section-head"><div><h2>4. Nginx with Docker</h2><p>A typical container setup for a static frontend and backend service.</p></div></div>
-    <div class="panel">
-      <div class="flow"><div class="node">Browser<small>localhost:8080</small></div><span class="arrow">→</span><div class="node">Nginx container<small>80 inside container</small></div><span class="arrow">→</span><div class="node">Backend container<small>3000</small></div></div>
-      <p class="muted">Docker Compose creates a network where services can reach each other by service name. The Nginx container can therefore use <code>backend:3000</code> as its upstream address when the backend service is named <code>backend</code>.</p>
-      <pre><code>services:
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "8080:80"
-    volumes:
-      - ./index.html:/usr/share/nginx/html/index.html:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - backend
+# Start Nginx
+.\\nginx.exe
 
-  backend:
-    build: .
-    expose:
-      - "3000"</code></pre>
-      <div class="callout"><b>Port mapping:</b> <code>8080:80</code> means host port 8080 maps to container port 80. <code>expose</code> documents an internal service port; it does not publish that port on the host.</div>
-    </div>
-  </section>
+# Reload after configuration changes
+.\\nginx.exe -s reload
 
-  <section id="config">
-    <div class="section-head"><div><h2>5. Understand Nginx configuration</h2><p>Learn the main building blocks you'll see in nginx.conf.</p></div></div>
-    <div class="panel">
-      <div class="tabs"><button class="tab active" onclick="showLesson('blocks',this)">Configuration blocks</button><button class="tab" onclick="showLesson('directives',this)">Important directives</button><button class="tab" onclick="showLesson('commands',this)">Useful commands</button></div>
-      <div class="lesson active" id="blocks"><h3>Configuration hierarchy</h3><pre><code>main context
-├── events { ... }
+# Stop Nginx gracefully
+.\\nginx.exe -s quit
+
+# Stop Nginx immediately
+.\\nginx.exe -s stop</code></pre><p class="muted">Run commands from the directory containing <code>nginx.exe</code>. If Nginx is already running, avoid starting another instance; use reload after a successful configuration test.</p></div>
+ </section>
+
+ <section id="configuration"><div class="section-head"><div><h2>7. Read your nginx.conf</h2><p>Understand each context and directive in the configuration used by this project.</p></div></div>
+ <div class="panel">
+ <div class="tabs"><button class="tab active" onclick="showTab('contexts',this)">Contexts</button><button class="tab" onclick="showTab('directives',this)">Directives</button><button class="tab" onclick="showTab('proxyheaders',this)">Proxy headers</button><button class="tab" onclick="showTab('uri',this)">URI matching</button></div>
+ <div class="tab-panel active" id="contexts"><h3>Configuration hierarchy</h3><pre><code>main context
+├── worker_processes
+├── events { worker_connections }
 └── http {
-    ├── upstream { ... }
+    ├── include mime.types
+    ├── log_format / access_log
+    ├── upstream nodejs_cluster
     └── server {
-        ├── listen ...
-        ├── server_name ...
-        └── location /path { ... }
-    }
-}</code></pre><p class="muted"><b>events</b> configures connection processing. <b>http</b> contains HTTP settings. <b>server</b> defines a virtual server. <b>location</b> matches request URIs and defines how matching requests are handled.</p></div>
-      <div class="lesson" id="directives"><h3>Directives to recognize</h3><ul class="muted"><li><code>listen</code> — address and port on which a server accepts connections.</li><li><code>server_name</code> — hostnames matched by a server block.</li><li><code>location</code> — URI matching and request handling rules.</li><li><code>root</code> — filesystem directory used to construct a file path.</li><li><code>index</code> — default file considered for a directory request.</li><li><code>proxy_pass</code> — forwards a request to an upstream server.</li><li><code>proxy_set_header</code> — sets headers sent to the proxied server.</li></ul></div>
-      <div class="lesson" id="commands"><h3>Commands for everyday work</h3><pre><code># Check configuration syntax
-nginx -t
+        ├── listen / server_name
+        └── location { proxy_pass / proxy_set_header }
+    }</code></pre><p class="muted">The main context contains process-wide settings. <code>events</code> configures connection handling. <code>http</code> contains HTTP configuration, including upstream groups and virtual servers. A <code>server</code> block handles a listening address/port and hostname; <code>location</code> selects handling rules for request URIs.</p></div>
+ <div class="tab-panel" id="directives"><h3>Important directives in your file</h3><ul class="muted"><li><code>worker_processes 1</code> — one worker process; a simple local learning setting.</li><li><code>worker_connections 1024</code> — maximum simultaneous connections per worker, subject to other limits.</li><li><code>include mime.types</code> — loads file-extension-to-content-type mappings.</li><li><code>upstream</code> — names a group of backend servers.</li><li><code>listen 443 ssl</code> — listens for TLS connections on port 443.</li><li><code>server_name localhost</code> — matches the local hostname.</li><li><code>return 301</code> — sends a permanent redirect response.</li></ul></div>
+ <div class="tab-panel" id="proxyheaders"><h3>Why set proxy headers?</h3><ul class="muted"><li><code>Host $host</code> forwards the host name requested by the client.</li><li><code>X-Real-IP $remote_addr</code> passes the client address as seen by Nginx.</li><li><code>X-Forwarded-For</code> can preserve a chain of client/proxy addresses.</li><li><code>X-Forwarded-Proto</code> can tell the backend whether the original request used HTTP or HTTPS.</li></ul><p class="callout">Only trust forwarded headers from known proxy infrastructure. A client can otherwise send spoofed values.</p></div>
+ <div class="tab-panel" id="uri"><h3>How Nginx chooses a location</h3><p class="muted">Nginx evaluates the request URI against configured <code>location</code> blocks using its location-selection rules. Exact-match, prefix and regular-expression locations have different precedence. Your current configuration has one prefix location, <code>location /</code>, so it handles all request paths in that server.</p></div>
+ </div>
+ </section>
 
-# Reload configuration gracefully
-nginx -s reload
+ <section id="logging"><div class="section-head"><div><h2>8. Access logs and request tracing</h2><p>Your custom log format records which upstream handled each request.</p></div></div>
+ <div class="panel"><h3>Your upstream trace log format</h3><pre><code>log_format upstream_trace '$remote_addr [$time_local] "$request" '
+                          'status=$status -> upstream=$upstream_addr '
+                          'upstream_status=$upstream_status';
 
-# Show Nginx version and build options
-nginx -V
+access_log logs/access.log upstream_trace;</code></pre><ul class="muted"><li><code>$remote_addr</code> — client address as seen by Nginx.</li><li><code>$time_local</code> — local timestamp.</li><li><code>$request</code> — request line.</li><li><code>$status</code> — response status sent by Nginx.</li><li><code>$upstream_addr</code> — upstream address selected for the request.</li><li><code>$upstream_status</code> — status returned by the upstream server.</li></ul><div class="callout">For a request served by one Node.js instance, the log can show an upstream such as <code>127.0.0.1:3002</code>. If an upstream was not contacted, upstream fields may be empty or show different values depending on the request and failure path.</div></div>
+ <div class="panel" style="margin-top:13px"><h3>Validate and test</h3><pre><code># From C:\Users\gaura\nginx
+.\\nginx.exe -t
 
-# Inspect running container logs
-docker compose logs -f nginx
+# Send an HTTP request (expect redirect to HTTPS)
+curl.exe -I http://localhost/
 
-# Validate config inside a container
-docker compose exec nginx nginx -t</code></pre><p class="muted">A successful syntax test does not guarantee that every upstream is reachable or that the application behaves correctly. Test the actual request path too.</p></div>
-    </div>
-  </section>
+# Test HTTPS while bypassing local self-signed trust validation
+curl.exe -k -I https://localhost/
 
-  <section id="quiz">
-    <div class="section-head"><div><h2>6. Check your understanding</h2><p>Answer these quick questions to reinforce the concepts.</p></div></div>
-    <div class="panel" id="quizbox">
-      <div class="quiz-q">1. What is the main role of a reverse proxy?</div>
-      <button class="answer" onclick="answer(this,false)">A. It replaces the database</button>
-      <button class="answer" onclick="answer(this,true)">B. It receives client requests and forwards them to backend servers</button>
-      <button class="answer" onclick="answer(this,false)">C. It compiles JavaScript</button>
-      <div class="feedback" id="feedback"></div>
-      <button class="button secondary" style="margin-top:12px" onclick="nextQuestion()">Next question →</button>
-    </div>
-  </section>
+# Inspect access log
+Get-Content .\\logs\\access.log -Tail 20</code></pre><p class="muted">The <code>-k</code> flag is only for local testing of a self-signed certificate. It disables certificate verification for that curl request; do not use it as a production client setting.</p></div>
+ </section>
 
-  <div class="footer">Nginx Concepts · Educational demo. Configuration examples are illustrative; adapt paths, hostnames, TLS settings and upstreams to your environment.</div>
+ <section id="quiz"><div class="section-head"><div><h2>9. Knowledge check</h2><p>Check whether the key ideas are clear.</p></div></div><div class="panel" id="quizbox"></div></section>
+ <footer class="footer">Nginx Academy · Practical learning material for a local Windows setup. Examples are educational; review security, certificate trust, upstream health, firewall exposure and operational requirements before production use.</footer>
 </main>
 </div>
 <script>
-const navLinks=[...document.querySelectorAll('#nav a')];
-function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+id))}
-navLinks.forEach(a=>a.addEventListener('click',()=>{navLinks.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
-function showLesson(id,btn){document.querySelectorAll('.lesson').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active')}
-document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.topic-card').forEach(c=>c.style.display=c.innerText.toLowerCase().includes(q)?'':'none')});
+const links=[...document.querySelectorAll('#nav a')];
+function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});links.forEach(a=>a.classList.toggle('active',a.hash==='#'+id))}
+links.forEach(a=>a.addEventListener('click',()=>{links.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
+function showTab(id,b){document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');b.parentElement.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active')}
+document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.topic').forEach(c=>c.style.display=c.innerText.toLowerCase().includes(q)?'':'none')});
 const questions=[
-{q:'1. What is the main role of a reverse proxy?',a:['A. It replaces the database','B. It receives client requests and forwards them to backend servers','C. It compiles JavaScript'],correct:1,why:'Correct. A reverse proxy is an intermediary between clients and backend servers.'},
-{q:'2. Which Nginx directive forwards a request to an upstream?',a:['A. proxy_pass','B. server_name','C. root'],correct:0,why:'Correct. proxy_pass specifies the proxied protocol and upstream destination.'},
-{q:'3. What does TLS provide for an HTTPS connection?',a:['A. Database indexing','B. In-transit encryption and integrity protection','C. Automatic application scaling'],correct:1,why:'Correct. TLS protects data in transit and supports server authentication.'},
-{q:'4. In Docker Compose, what does 8080:80 mean?',a:['A. Container 8080 to host 80','B. Host 8080 to container 80','C. Both ports are private'],correct:1,why:'Correct. The left side is the host port; the right side is the container port.'}
+{q:'What is the role of a reverse proxy?',a:['It replaces the application database','It receives client requests and forwards them to backend servers','It compiles frontend code'],c:1,why:'Correct. A reverse proxy is an intermediary between clients and backend servers.'},
+{q:'Which directive defines the backend destination for proxied requests?',a:['proxy_pass','server_name','worker_connections'],c:0,why:'Correct. proxy_pass specifies the upstream destination.'},
+{q:'What is the default upstream balancing method when no method is specified?',a:['IP hash','Least connections','Round robin'],c:2,why:'Correct. Nginx uses round robin by default.'},
+{q:'Which file must be kept secret?',a:['The public certificate (.crt)','The private key (.key)','The public nginx.conf'],c:1,why:'Correct. Protect the private key and restrict access to it.'},
+{q:'What does curl.exe -k do in this local test?',a:['Disables certificate verification','Installs a trusted certificate','Starts Nginx'],c:0,why:'Correct. -k skips certificate verification; use only for local testing.'}
 ];let qi=0;
-function renderQuestion(){const q=questions[qi];document.getElementById('quizbox').innerHTML='<div class="quiz-q">'+q.q+'</div>'+q.a.map((x,i)=>'<button class="answer" onclick="chooseAnswer('+i+')">'+x+'</button>').join('')+'<div class="feedback" id="feedback"></div><button class="button secondary" style="margin-top:12px" onclick="nextQuestion()">'+(qi===questions.length-1?'Restart quiz':'Next question →')+'</button>'}
-function chooseAnswer(i){const f=document.getElementById('feedback');f.textContent=i===questions[qi].correct?questions[qi].why:'Not quite. Review the concept and try the next question.';f.style.color=i===questions[qi].correct?'#13866a':'#b45309'}
-function nextQuestion(){qi=(qi+1)%questions.length;renderQuestion()}
+function renderQuiz(){let q=questions[qi];document.getElementById('quizbox').innerHTML='<div class="quiz-q">'+q.q+'</div>'+q.a.map((a,i)=>'<button class="answer" onclick="choose('+i+')">'+a+'</button>').join('')+'<div id="feedback" class="feedback"></div><button class="btn" style="margin-top:12px" onclick="next()">'+(qi===questions.length-1?'Restart quiz':'Next question →')+'</button>'}
+function choose(i){let f=document.getElementById('feedback');f.textContent=i===questions[qi].c?questions[qi].why:'Not quite. Review the relevant section, then continue.';f.style.color=i===questions[qi].c?'#13866a':'#b45309'}
+function next(){qi=(qi+1)%questions.length;renderQuiz()}renderQuiz();
 </script>
 </body>
 </html>
